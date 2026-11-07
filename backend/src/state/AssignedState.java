@@ -6,7 +6,7 @@ public class AssignedState extends IncidentState
     @Override
     public String getName()
     {
-        return "Assigned";
+        return "ASSIGNED";
     }
     @Override
     public IncidentState acknowledge(Incident incident)

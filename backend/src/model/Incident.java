@@ -1,10 +1,12 @@
 package model;
+import state.IncidentState;
+import state.NewState;
 
 public class Incident {
     private final String id;
     private final String description;
     private final Priority priority;
-    private String status = "NEW";
+    private IncidentState state = new NewState();
 
     public Incident(String id, String description, Priority priority) {
         this.id = id;
@@ -13,19 +15,35 @@ public class Incident {
     }
 
     public String getId() { return id; }
-    public String getStatus() { return status; }
+    public String getStatus() { return state.getName(); }
     public Priority getPriority() { return priority; }
 
-    public void assign() {
-        if (!status.equals("NEW"))
-            throw new IllegalStateException("Only a NEW incident can be assigned");
-        status = "ASSIGNED";
-    }
-
-    public void resolve()
-    {
-        if(!status.equals("ASSIGNED"))
-            throw new IllegalStateException("Cannot resolve incident in status " + status + " (must be ASSIGNED)");
-        status = "RESOLVED";
-    }
+   public void classify()
+   {
+    state = state.classify(this);
+   }
+   public void assign()
+   {
+    state = state.assign(this);
+   }
+   public void acknowledge()
+   {
+    state = state.acknowledge(this);
+   }
+   public void startWork()
+   {
+    state = state.startWork(this);
+   }
+   public void resolve()
+   {
+    state = state.resolve(this);
+   }
+   public void verify()
+   {
+    state = state.verify(this);
+   }
+   public void close()
+   {
+    state = state.close(this);
+   }
 }
