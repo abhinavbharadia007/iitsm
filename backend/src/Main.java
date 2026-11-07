@@ -39,6 +39,10 @@ public class Main
             System.out.println("INC2: " + inc2.getStatus());
             inc2.resolve();
             System.out.println("INC2: " + inc2.getStatus());
+            inc2.verify();
+            System.out.println("INC2: " + inc2.getStatus());
+            inc2.close();
+            System.out.println("INC2: " + inc2.getStatus());
         }catch (IllegalStateException e) 
         {
             System.out.println("Blocked: " + e.getMessage());
