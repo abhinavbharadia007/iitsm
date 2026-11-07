@@ -1,3 +1,4 @@
+import exception.InvalidTransitionException;
 import model.Incident;
 import model.Priority;
 
@@ -14,13 +15,14 @@ public class Main
         Incident inc1 = new Incident("INC1024", "Payment app unavailable", Priority.P1);
         Incident inc2 = new Incident("INC2024", "Payment app unavailable", Priority.P1);
         Incident inc3 = new Incident("INC3024", "Payment app unavailable", Priority.P1);
+        Incident inc4 = new Incident("INC4024", "Payment app unavailable", Priority.P1);
         
         
         System.out.println("Case 1: resolve a NEW incident");
         try 
         {
             inc1.resolve();
-        }catch (IllegalStateException e) 
+        }catch (InvalidTransitionException e) 
         {
             System.out.println("Blocked: " + e.getMessage());
         }
@@ -43,7 +45,7 @@ public class Main
             System.out.println("INC2: " + inc2.getStatus());
             inc2.close();
             System.out.println("INC2: " + inc2.getStatus());
-        }catch (IllegalStateException e) 
+        }catch (InvalidTransitionException e) 
         {
             System.out.println("Blocked: " + e.getMessage());
         }
@@ -52,7 +54,7 @@ public class Main
         try 
         {
             inc2.resolve();
-        }catch (IllegalStateException e) 
+        }catch (InvalidTransitionException e) 
         {
             System.out.println("Blocked: " + e.getMessage());
         }
@@ -60,9 +62,19 @@ public class Main
         try 
         {
             inc3.close();
-        }catch (IllegalStateException e) 
+        }catch (InvalidTransitionException e) 
+        {
+            System.out.println("Blocked: " + e.getMessage());
+        }
+        System.out.println("Case 5: claiing assign on a NEW incident");
+        try 
+        {
+            inc4.assign();
+        }catch (InvalidTransitionException e) 
         {
             System.out.println("Blocked: " + e.getMessage());
         }
     }
+
+    
 }

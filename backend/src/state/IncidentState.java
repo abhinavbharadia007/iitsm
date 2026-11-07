@@ -1,4 +1,5 @@
 package state;
+import exception.InvalidTransitionException;
 import model.Incident;
 
 public abstract class IncidentState {
@@ -28,9 +29,9 @@ public abstract class IncidentState {
         throw notAllowed("close");
     }
 
-    protected IllegalStateException notAllowed(String action) 
+    protected InvalidTransitionException notAllowed(String action) 
     {
-        return new IllegalStateException(
-            "Cannot " + action + " an incident in status " + getName());
+    return new InvalidTransitionException(
+        "Cannot " + action + " an incident in status " + getName());
     }
 }
