@@ -1,6 +1,11 @@
 import exception.InvalidTransitionException;
+import model.BusinessCriticality;
+import model.Impact;
 import model.Incident;
 import model.Priority;
+import model.Urgency;
+import strategy.PriorityStrategy;
+import strategy.RuleBasedPriorityStrategy;
 
 public class Main 
 {
@@ -66,7 +71,7 @@ public class Main
         {
             System.out.println("Blocked: " + e.getMessage());
         }
-        System.out.println("Case 5: claiing assign on a NEW incident");
+        System.out.println("Case 5: calling assign on a NEW incident");
         try 
         {
             inc4.assign();
@@ -74,6 +79,21 @@ public class Main
         {
             System.out.println("Blocked: " + e.getMessage());
         }
+
+
+            System.out.println("--- Priority strategy ---");
+            PriorityStrategy strategy = new RuleBasedPriorityStrategy();
+
+        System.out.println("Priority Case 1: " + strategy.calculate(
+                Impact.HIGH, Urgency.LOW, BusinessCriticality.CRITICAL, 5));
+        System.out.println("Priority Case 2: " + strategy.calculate(
+                Impact.LOW, Urgency.LOW, BusinessCriticality.LOW, 200));
+        System.out.println("Priority Case 3: " + strategy.calculate(
+                Impact.CRITICAL, Urgency.CRITICAL, BusinessCriticality.CRITICAL, 1));
+        System.out.println("Priority Case 4: " + strategy.calculate(
+                Impact.MEDIUM, Urgency.MEDIUM, BusinessCriticality.MEDIUM, 1));
+        System.out.println("Priority Case 5: " + strategy.calculate(
+                Impact.LOW, Urgency.LOW, BusinessCriticality.LOW, 1));
     }
 
     
