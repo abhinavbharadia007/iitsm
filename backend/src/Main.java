@@ -14,18 +14,24 @@ public class Main {
         policies.put(Priority.P3, new SlaPolicy(Priority.P3, 60, 480));
         policies.put(Priority.P4, new SlaPolicy(Priority.P4, 240, 1440));
 
-        IncidentFactory factory = new IncidentFactory(policies);
+        PriorityStrategy strategy = new RuleBasedPriorityStrategy();
+        IncidentFactory factory = new IncidentFactory(policies, strategy);
 
-        Incident inc = factory.create("INC10241", "Payment app unavailable", Priority.P1);
+        Service payment = new Service("SVC-1", "Payment Application",
+                "Card and UPI payments", BusinessCriticality.CRITICAL);
+        IncidentRequest paymentOutage = new IncidentRequest(
+                "Payment app unavailable", payment, Impact.CRITICAL, Urgency.CRITICAL, 10);
+
+        Incident inc = factory.create("INC10241", paymentOutage);
         inc.classify();
         inc.assign();
         System.out.println(inc.getId() + " is " + inc.getStatus());
         System.out.println("Resolve within " + policies.get(inc.getPriority()).getResolutionMinutes() + " min");
 
-        Incident inc1 = factory.create("INC1024", "Payment app unavailable", Priority.P1);
-        Incident inc2 = factory.create("INC2024", "Payment app unavailable", Priority.P1);
-        Incident inc3 = factory.create("INC3024", "Payment app unavailable", Priority.P1);
-        Incident inc4 = factory.create("INC4024", "Payment app unavailable", Priority.P1);
+        Incident inc1 = factory.create("INC1024", paymentOutage);
+        Incident inc2 = factory.create("INC2024", paymentOutage);
+        Incident inc3 = factory.create("INC3024", paymentOutage);
+        Incident inc4 = factory.create("INC4024", paymentOutage);
 
         System.out.println("Case 1: resolve a NEW incident");
         try {
@@ -75,7 +81,6 @@ public class Main {
         }
 
         System.out.println("--- Priority strategy ---");
-        PriorityStrategy strategy = new RuleBasedPriorityStrategy();
 
         System.out.println("Priority Case 1: " + strategy.calculate(
                 Impact.HIGH, Urgency.LOW, BusinessCriticality.CRITICAL, 5));
@@ -88,8 +93,6 @@ public class Main {
         System.out.println("Priority Case 5: " + strategy.calculate(
                 Impact.LOW, Urgency.LOW, BusinessCriticality.LOW, 1));
         System.out.println("--- Service ---");
-        Service payment = new Service("SVC-1", "Payment Application",
-                "Card and UPI payments", BusinessCriticality.CRITICAL);
         System.out.println("Service: " + payment.getName()
                 + " (" + payment.getCriticality() + ")");
         System.out.println("Priority via service: " + strategy.calculate(
@@ -107,9 +110,10 @@ public class Main {
         }
 
         System.out.println("--- SLA ---");
+        IncidentRequest slaReq = new IncidentRequest("Slow fix", payment, Impact.HIGH, Urgency.HIGH, 10);
         Instant t0 = Instant.parse("2026-11-09T10:00:00Z");
-        Incident late = new Incident("INC-SLA", "Slow fix", Priority.P1,
-            t0, t0.plusSeconds(5 * 60), t0.plusSeconds(30 * 60));
+        Incident late = new Incident("INC-SLA", slaReq, Priority.P1,
+                t0, t0.plusSeconds(5 * 60), t0.plusSeconds(30 * 60));
         late.classify();
         late.assign();
         late.acknowledge(t0.plusSeconds(2 * 60));
@@ -119,6 +123,12 @@ public class Main {
         System.out.println(late.isResolutionBreached(t0.plusSeconds(31 * 60)));
         late.resolve(t0.plusSeconds(40 * 60));
         System.out.println(late.isResolutionBreached(t0.plusSeconds(24 * 60 * 60)));
+
+        try {
+        new IncidentRequest(" ", payment, Impact.LOW, Urgency.LOW, -5);
+        } catch (InvalidInputException e) {
+            System.out.println("Blocked: " + e.getMessage());
+        }
     }
 
 }
