@@ -116,7 +116,8 @@ public class Main {
         }
 
         System.out.println("--- SLA ---");
-        IncidentRequest slaReq = new IncidentRequest("Slow fix", payment, categories.findById("NET"), Impact.HIGH, Urgency.HIGH, 10);
+        IncidentRequest slaReq = new IncidentRequest("Slow fix", payment, categories.findById("NET"), Impact.HIGH,
+                Urgency.HIGH, 10);
         Instant t0 = Instant.parse("2026-11-09T10:00:00Z");
         Incident late = new Incident("INC-SLA", slaReq, Priority.P1,
                 t0, t0.plusSeconds(5 * 60), t0.plusSeconds(30 * 60));
@@ -178,6 +179,35 @@ public class Main {
         System.out.println("After 2: load " + tech.getActiveIncidents() + ", hasCapacity? " + tech.hasCapacity());
         tech.assignOne();
         System.out.println("After 3: hasCapacity? " + tech.hasCapacity());
+
+        System.out.println("--- Assignment ---");
+        Technician t1 = new Technician("T1", "Ravi", "ravi@corp.com",
+                Set.of(categories.findById("NET"), categories.findById("HW")), 3);
+        Technician t2 = new Technician("T2", "Mira", "mira@corp.com",
+                Set.of(categories.findById("NET")), 3);
+        Technician t3 = new Technician("T3", "Sam", "sam@corp.com",
+                Set.of(categories.findById("SW")), 3);
+        t1.assignOne();
+        t1.assignOne(); // Ravi now has load 2; Mira and Sam have 0
+        List<Technician> team = List.of(t1, t2, t3);
+
+        Incident netInc = factory.create("INC-NET", new IncidentRequest(
+                "VPN down", payment, categories.findById("NET"), Impact.HIGH, Urgency.HIGH, 10));
+
+        AssignmentStrategy skillBased = new SkillBasedAssignmentStrategy();
+        AssignmentStrategy loadBased = new LoadBasedAssignmentStrategy();
+
+        System.out.println("Skill-based picks: " + skillBased.assign(netInc, team).getName());
+        System.out.println("Load-based picks:  " + loadBased.assign(netInc, team).getName());
+
+        Incident hwInc = factory.create("INC-HW", new IncidentRequest(
+                "Printer broken", payment, categories.findById("HW"), Impact.LOW, Urgency.LOW, 1));
+        t1.assignOne(); // Ravi now load 3 = full; he's the only HW tech
+        try {
+            skillBased.assign(hwInc, team);
+        } catch (NoAvailableTechnicianException e) {
+            System.out.println("Blocked: " + e.getMessage());
+        }
     }
 
 }
