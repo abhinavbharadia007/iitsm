@@ -13,6 +13,7 @@ public class Incident {
     private final Impact impact;
     private final Urgency urgency;
     private final int affectedUsers;
+    private final Category category;
     private final Priority priority;
     private final Instant createdAt;
     private final Instant responseDeadline;
@@ -37,6 +38,7 @@ public class Incident {
         this.impact = request.getImpact();
         this.urgency = request.getUrgency();
         this.affectedUsers = request.getAffectedUsers();
+        this.category = request.getCategory();
         this.priority = priority;
         this.createdAt = createdAt;
         this.responseDeadline = responseDeadline;
@@ -49,6 +51,7 @@ public class Incident {
     public Impact getImpact() { return impact; }
     public Urgency getUrgency() { return urgency; }
     public int getAffectedUsers() { return affectedUsers; }
+    public Category getCategory() { return category; }
     public Priority getPriority() { return priority; }
     public String getStatus() { return state.getName(); }
     public Instant getCreatedAt() { return createdAt; }

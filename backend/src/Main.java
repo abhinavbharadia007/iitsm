@@ -17,17 +17,22 @@ public class Main {
 
         PriorityStrategy strategy = new RuleBasedPriorityStrategy();
         IncidentFactory factory = new IncidentFactory(policies, strategy);
+        CategoryRepository categories = new CategoryRepository();
+        categories.add(new Category("NET", "Network"));
+        categories.add(new Category("HW", "Hardware"));
+        categories.add(new Category("SW", "Software"));
 
         Service payment = new Service("SVC-1", "Payment Application",
                 "Card and UPI payments", BusinessCriticality.CRITICAL);
         IncidentRequest paymentOutage = new IncidentRequest(
-                "Payment app unavailable", payment, Impact.CRITICAL, Urgency.CRITICAL, 10);
+                "Payment app unavailable", payment, categories.findById("SW"), Impact.CRITICAL, Urgency.CRITICAL, 10);
 
         Incident inc = factory.create("INC10241", paymentOutage);
         inc.classify();
         inc.assign();
         System.out.println(inc.getId() + " is " + inc.getStatus());
         System.out.println("Resolve within " + policies.get(inc.getPriority()).getResolutionMinutes() + " min");
+        System.out.println("Category: " + inc.getCategory());
 
         Incident inc1 = factory.create("INC1024", paymentOutage);
         Incident inc2 = factory.create("INC2024", paymentOutage);
@@ -111,7 +116,7 @@ public class Main {
         }
 
         System.out.println("--- SLA ---");
-        IncidentRequest slaReq = new IncidentRequest("Slow fix", payment, Impact.HIGH, Urgency.HIGH, 10);
+        IncidentRequest slaReq = new IncidentRequest("Slow fix", payment, categories.findById("NET"), Impact.HIGH, Urgency.HIGH, 10);
         Instant t0 = Instant.parse("2026-11-09T10:00:00Z");
         Incident late = new Incident("INC-SLA", slaReq, Priority.P1,
                 t0, t0.plusSeconds(5 * 60), t0.plusSeconds(30 * 60));
@@ -126,7 +131,7 @@ public class Main {
         System.out.println(late.isResolutionBreached(t0.plusSeconds(24 * 60 * 60)));
 
         try {
-            new IncidentRequest(" ", payment, Impact.LOW, Urgency.LOW, -5);
+            new IncidentRequest(" ", payment, categories.findById("SW"), Impact.LOW, Urgency.LOW, -5);
         } catch (InvalidInputException e) {
             System.out.println("Blocked: " + e.getMessage());
         }
@@ -141,10 +146,6 @@ public class Main {
         }
 
         System.out.println("--- Categories ---");
-        CategoryRepository categories = new CategoryRepository();
-        categories.add(new Category("NET", "Network"));
-        categories.add(new Category("HW", "Hardware"));
-        categories.add(new Category("SW", "Software"));
         System.out.println("All: " + categories.getAll());
 
         categories.add(new Category("ACC", "Access Management")); // admin adds one at runtime
