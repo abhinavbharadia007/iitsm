@@ -4,6 +4,7 @@ import model.*;
 import strategy.*;
 import factory.*;
 import java.time.*;
+import repository.*;
 
 public class Main {
     public static void main(String[] args) {
@@ -125,7 +126,7 @@ public class Main {
         System.out.println(late.isResolutionBreached(t0.plusSeconds(24 * 60 * 60)));
 
         try {
-        new IncidentRequest(" ", payment, Impact.LOW, Urgency.LOW, -5);
+            new IncidentRequest(" ", payment, Impact.LOW, Urgency.LOW, -5);
         } catch (InvalidInputException e) {
             System.out.println("Blocked: " + e.getMessage());
         }
@@ -134,7 +135,30 @@ public class Main {
         Employee emp = new Employee("EMP-1", "Asha", "asha@corp.com");
         System.out.println(emp.getName() + " is " + emp.getRole());
         try {
-                new User("EMP-2", " ", "x@corp.com");
+            new Employee("EMP-2", " ", "x@corp.com");
+        } catch (InvalidInputException e) {
+            System.out.println("Blocked: " + e.getMessage());
+        }
+
+        System.out.println("--- Categories ---");
+        CategoryRepository categories = new CategoryRepository();
+        categories.add(new Category("NET", "Network"));
+        categories.add(new Category("HW", "Hardware"));
+        categories.add(new Category("SW", "Software"));
+        System.out.println("All: " + categories.getAll());
+
+        categories.add(new Category("ACC", "Access Management")); // admin adds one at runtime
+        System.out.println("After admin add: " + categories.getAll());
+
+        System.out.println("Look up HW: " + categories.findById("HW"));
+
+        try {
+            categories.add(new Category("NET", "Networking"));
+        } catch (InvalidInputException e) {
+            System.out.println("Blocked: " + e.getMessage());
+        }
+        try {
+            categories.findById("XYZ");
         } catch (InvalidInputException e) {
             System.out.println("Blocked: " + e.getMessage());
         }
