@@ -129,6 +129,15 @@ public class Main {
         } catch (InvalidInputException e) {
             System.out.println("Blocked: " + e.getMessage());
         }
+
+        System.out.println("--- Users ---");
+        Employee emp = new Employee("EMP-1", "Asha", "asha@corp.com");
+        System.out.println(emp.getName() + " is " + emp.getRole());
+        try {
+                new User("EMP-2", " ", "x@corp.com");
+        } catch (InvalidInputException e) {
+            System.out.println("Blocked: " + e.getMessage());
+        }
     }
 
 }
