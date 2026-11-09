@@ -162,6 +162,21 @@ public class Main {
         } catch (InvalidInputException e) {
             System.out.println("Blocked: " + e.getMessage());
         }
+
+        System.out.println("--- Technician ---");
+        Set<Category> skills = new HashSet<>();
+        skills.add(categories.findById("NET"));
+        skills.add(categories.findById("HW"));
+        Technician tech = new Technician("TECH-1", "Ravi", "ravi@corp.com", skills, 3);
+        System.out.println(tech.getName() + " is " + tech.getRole()
+                + ", load " + tech.getActiveIncidents() + "/" + tech.getMaxConcurrent());
+        System.out.println("Knows Network? " + tech.hasSkill(categories.findById("NET")));
+        System.out.println("Knows Software? " + tech.hasSkill(categories.findById("SW")));
+        tech.assignOne();
+        tech.assignOne();
+        System.out.println("After 2: load " + tech.getActiveIncidents() + ", hasCapacity? " + tech.hasCapacity());
+        tech.assignOne();
+        System.out.println("After 3: hasCapacity? " + tech.hasCapacity());
     }
 
 }
