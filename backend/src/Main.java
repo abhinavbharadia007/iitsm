@@ -1,16 +1,9 @@
-import java.util.EnumMap;
-import java.util.Map;
-import exception.InvalidInputException;
-import exception.InvalidTransitionException;
-import model.BusinessCriticality;
-import model.Impact;
-import model.Incident;
-import model.Priority;
-import model.Urgency;
-import model.Service;
-import model.SlaPolicy;
-import strategy.PriorityStrategy;
-import strategy.RuleBasedPriorityStrategy;
+import java.util.*;
+import exception.*;
+import model.*;
+import strategy.*;
+import factory.*;
+import java.time.*;
 
 public class Main {
     public static void main(String[] args) {
@@ -21,16 +14,18 @@ public class Main {
         policies.put(Priority.P3, new SlaPolicy(Priority.P3, 60, 480));
         policies.put(Priority.P4, new SlaPolicy(Priority.P4, 240, 1440));
 
-        Incident inc = new Incident("INC10241", "Payment app unavailable", Priority.P1);
+        IncidentFactory factory = new IncidentFactory(policies);
+
+        Incident inc = factory.create("INC10241", "Payment app unavailable", Priority.P1);
         inc.classify();
         inc.assign();
         System.out.println(inc.getId() + " is " + inc.getStatus());
         System.out.println("Resolve within " + policies.get(inc.getPriority()).getResolutionMinutes() + " min");
 
-        Incident inc1 = new Incident("INC1024", "Payment app unavailable", Priority.P1);
-        Incident inc2 = new Incident("INC2024", "Payment app unavailable", Priority.P1);
-        Incident inc3 = new Incident("INC3024", "Payment app unavailable", Priority.P1);
-        Incident inc4 = new Incident("INC4024", "Payment app unavailable", Priority.P1);
+        Incident inc1 = factory.create("INC1024", "Payment app unavailable", Priority.P1);
+        Incident inc2 = factory.create("INC2024", "Payment app unavailable", Priority.P1);
+        Incident inc3 = factory.create("INC3024", "Payment app unavailable", Priority.P1);
+        Incident inc4 = factory.create("INC4024", "Payment app unavailable", Priority.P1);
 
         System.out.println("Case 1: resolve a NEW incident");
         try {
@@ -110,6 +105,20 @@ public class Main {
         } catch (InvalidInputException e) {
             System.out.println("Blocked: " + e.getMessage());
         }
+
+        System.out.println("--- SLA ---");
+        Instant t0 = Instant.parse("2026-11-09T10:00:00Z");
+        Incident late = new Incident("INC-SLA", "Slow fix", Priority.P1,
+            t0, t0.plusSeconds(5 * 60), t0.plusSeconds(30 * 60));
+        late.classify();
+        late.assign();
+        late.acknowledge(t0.plusSeconds(2 * 60));
+        late.startWork();
+        System.out.println(late.isResponseBreached(t0.plusSeconds(60 * 60)));
+        System.out.println(late.isResolutionBreached(t0.plusSeconds(20 * 60)));
+        System.out.println(late.isResolutionBreached(t0.plusSeconds(31 * 60)));
+        late.resolve(t0.plusSeconds(40 * 60));
+        System.out.println(late.isResolutionBreached(t0.plusSeconds(24 * 60 * 60)));
     }
 
 }
