@@ -6,6 +6,7 @@ import factory.*;
 import java.time.*;
 import repository.*;
 import service.IncidentService;
+import service.TechnicianRecommender;
 import observer.*;
 
 public class Main {
@@ -285,6 +286,24 @@ public class Main {
         System.out.println("--- Administrator ---");
         Administrator admin = new Administrator("ADM-1", "Riya", "riya@corp.com");
         System.out.println(admin.getName() + " is " + admin.getRole());
+
+        System.out.println("--- Technician recommendation ---");
+        List<Technician> pool = List.of(
+                new Technician("T1", "Ravi", "ravi@corp.com",
+                        Set.of(categories.findById("NET"), categories.findById("HW")), 3),
+                new Technician("T2", "Mira", "mira@corp.com", Set.of(categories.findById("NET")), 3),
+                new Technician("T3", "Sam", "sam@corp.com", Set.of(categories.findById("SW")), 3));
+        pool.get(0).assignOne();
+        pool.get(0).assignOne(); // Ravi load 2; Mira and Sam load 0
+        Incident recInc = factory.create("INC-REC", new IncidentRequest(
+                "Switch config issue", payment, categories.findById("NET"), Impact.HIGH, Urgency.HIGH, 5), reporter);
+        TechnicianRecommender recommender = new TechnicianRecommender();
+        List<Technician> ranked = recommender.recommend(recInc, pool);
+        System.out.println("Recommended for a NET incident (best first):");
+        for (Technician t : ranked) {
+            System.out.println(
+                    "  " + t.getName() + " (load " + t.getActiveIncidents() + "/" + t.getMaxConcurrent() + ")");
+        }
     }
 
 }
