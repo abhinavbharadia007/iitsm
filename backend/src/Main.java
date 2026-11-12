@@ -265,6 +265,22 @@ public class Main {
         System.out.println("Audit trail for this workflow:");
         for (AuditRecord r : wfAudit.getLog())
             System.out.println("  " + r);
+
+        System.out.println("--- Workflow 2: acknowledge -> resolve -> close ---");
+        service.acknowledge(wfInc, handler.getId());
+        System.out.println("After acknowledge: " + wfInc.getStatus());
+        service.startWork(wfInc, handler.getId());
+        System.out.println("After startWork: " + wfInc.getStatus());
+        System.out.println("Ravi load before resolve: " + handler.getActiveIncidents());
+        service.resolve(wfInc, handler.getId());
+        System.out.println("After resolve: " + wfInc.getStatus() + ", Ravi load now " + handler.getActiveIncidents());
+        service.verify(wfInc, "emp-asha");
+        System.out.println("After verify: " + wfInc.getStatus());
+        service.close(wfInc, "admin-1");
+        System.out.println("After close: " + wfInc.getStatus());
+        System.out.println("Full audit trail (" + wfAudit.getLog().size() + " entries):");
+        for (AuditRecord r : wfAudit.getLog())
+            System.out.println("  " + r);
     }
 
 }

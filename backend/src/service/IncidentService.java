@@ -48,4 +48,36 @@ public class IncidentService {
         publisher.publish(new IncidentEvent(incident.getId(), actorId, "ASSIGN", from, incident.getStatus()));
         return chosen;
     }
+
+    public void acknowledge(Incident incident, String actorId) {
+        String from = incident.getStatus();
+        incident.acknowledge();
+        publisher.publish(new IncidentEvent(incident.getId(), actorId, "ACKNOWLEDGE", from, incident.getStatus()));
+    }
+
+    public void startWork(Incident incident, String actorId) {
+        String from = incident.getStatus();
+        incident.startWork();
+        publisher.publish(new IncidentEvent(incident.getId(), actorId, "START_WORK", from, incident.getStatus()));
+    }
+
+    public void resolve(Incident incident, String actorId) {
+        String from = incident.getStatus();
+        incident.resolve();
+        Technician tech = incident.getAssignedTechnician();
+        if (tech != null) tech.completeOne();
+        publisher.publish(new IncidentEvent(incident.getId(), actorId, "RESOLVE", from, incident.getStatus()));
+    }
+
+    public void verify(Incident incident, String actorId) {
+        String from = incident.getStatus();
+        incident.verify();
+        publisher.publish(new IncidentEvent(incident.getId(), actorId, "VERIFY", from, incident.getStatus()));
+    }
+
+    public void close(Incident incident, String actorId) {
+        String from = incident.getStatus();
+        incident.close();
+        publisher.publish(new IncidentEvent(incident.getId(), actorId, "CLOSE", from, incident.getStatus()));
+    }
 }
