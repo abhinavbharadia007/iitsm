@@ -281,6 +281,10 @@ public class Main {
         System.out.println("Full audit trail (" + wfAudit.getLog().size() + " entries):");
         for (AuditRecord r : wfAudit.getLog())
             System.out.println("  " + r);
+
+        System.out.println("--- Administrator ---");
+        Administrator admin = new Administrator("ADM-1", "Riya", "riya@corp.com");
+        System.out.println(admin.getName() + " is " + admin.getRole());
     }
 
 }
