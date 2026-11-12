@@ -5,6 +5,7 @@ import strategy.*;
 import factory.*;
 import java.time.*;
 import repository.*;
+import observer.*;
 
 public class Main {
     public static void main(String[] args) {
@@ -208,6 +209,31 @@ public class Main {
         } catch (NoAvailableTechnicianException e) {
             System.out.println("Blocked: " + e.getMessage());
         }
+
+        System.out.println("--- Audit (Observer) ---");
+        IncidentEventPublisher publisher = new IncidentEventPublisher();
+        AuditObserver audit = new AuditObserver();
+        publisher.subscribe(audit);
+
+        publisher.publish(new IncidentEvent("INC-NET", "emp-asha", "CLASSIFY", "NEW", "CLASSIFIED"));
+        publisher.publish(new IncidentEvent("INC-NET", "tech-ravi", "ASSIGN", "CLASSIFIED", "ASSIGNED"));
+
+        for (AuditRecord r : audit.getLog()) {
+            System.out.println(r);
+        }
+        System.out.println("Audit entries: " + audit.getLog().size());
+
+        System.out.println("--- Notifications (Observer) ---");
+        ConsoleNotificationChannel console = new ConsoleNotificationChannel();
+        InAppNotificationChannel inApp = new InAppNotificationChannel();
+        NotificationObserver notifier = new NotificationObserver(List.of(console, inApp));
+        publisher.subscribe(notifier);
+
+        publisher.publish(new IncidentEvent("INC-NET", "tech-ravi", "RESOLVE", "IN_PROGRESS", "RESOLVED"));
+
+        System.out.println("In-app inbox size: " + inApp.getInbox().size());
+        System.out.println("In-app[0]: " + inApp.getInbox().get(0));
+        System.out.println("Audit entries now: " + audit.getLog().size());
     }
 
 }
