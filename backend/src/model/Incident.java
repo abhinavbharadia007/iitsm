@@ -14,6 +14,8 @@ public class Incident {
     private final Urgency urgency;
     private final int affectedUsers;
     private final Category category;
+    private final User reporter;
+    private Technician assignedTechnician;
     private final Priority priority;
     private final Instant createdAt;
     private final Instant responseDeadline;
@@ -22,7 +24,7 @@ public class Incident {
     private Instant resolvedAt;
     private IncidentState state = new NewState();
 
-    public Incident(String id, IncidentRequest request, Priority priority,
+    public Incident(String id, IncidentRequest request,User reporter, Priority priority,
                     Instant createdAt, Instant responseDeadline, Instant resolutionDeadline) {
         if (id == null || id.isBlank())
             throw new InvalidInputException("Incident id is required");
@@ -32,7 +34,10 @@ public class Incident {
             throw new InvalidInputException("Priority is required");
         if (createdAt == null || responseDeadline == null || resolutionDeadline == null)
             throw new InvalidInputException("Incident timestamps are required");
+        if (reporter == null)
+            throw new InvalidInputException("Incident reporter is required");
         this.id = id;
+        this.reporter = reporter;
         this.description = request.getDescription();
         this.service = request.getService();
         this.impact = request.getImpact();
@@ -59,6 +64,9 @@ public class Incident {
     public Instant getResolutionDeadline() { return resolutionDeadline; }
     public Instant getAcknowledgedAt() { return acknowledgedAt; }
     public Instant getResolvedAt() { return resolvedAt; }
+    public User getReporter() { return reporter; }
+    public Technician getAssignedTechnician() { return assignedTechnician; }
+    public void assignTo(Technician technician) { this.assignedTechnician = technician; }
 
     public void classify()  { state = state.classify(this); }
     public void assign()    { state = state.assign(this); }

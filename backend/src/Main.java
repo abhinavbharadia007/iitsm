@@ -18,6 +18,7 @@ public class Main {
 
         PriorityStrategy strategy = new RuleBasedPriorityStrategy();
         IncidentFactory factory = new IncidentFactory(policies, strategy);
+        Employee reporter = new Employee("EMP-1", "Asha", "asha@corp.com");
         CategoryRepository categories = new CategoryRepository();
         categories.add(new Category("NET", "Network"));
         categories.add(new Category("HW", "Hardware"));
@@ -28,17 +29,18 @@ public class Main {
         IncidentRequest paymentOutage = new IncidentRequest(
                 "Payment app unavailable", payment, categories.findById("SW"), Impact.CRITICAL, Urgency.CRITICAL, 10);
 
-        Incident inc = factory.create("INC10241", paymentOutage);
+        Incident inc = factory.create("INC10241", paymentOutage, reporter);
         inc.classify();
         inc.assign();
         System.out.println(inc.getId() + " is " + inc.getStatus());
         System.out.println("Resolve within " + policies.get(inc.getPriority()).getResolutionMinutes() + " min");
         System.out.println("Category: " + inc.getCategory());
+        System.out.println("Reporter: " + inc.getReporter().getName());
 
-        Incident inc1 = factory.create("INC1024", paymentOutage);
-        Incident inc2 = factory.create("INC2024", paymentOutage);
-        Incident inc3 = factory.create("INC3024", paymentOutage);
-        Incident inc4 = factory.create("INC4024", paymentOutage);
+        Incident inc1 = factory.create("INC1024", paymentOutage, reporter);
+        Incident inc2 = factory.create("INC2024", paymentOutage, reporter);
+        Incident inc3 = factory.create("INC3024", paymentOutage, reporter);
+        Incident inc4 = factory.create("INC4024", paymentOutage, reporter);
 
         System.out.println("Case 1: resolve a NEW incident");
         try {
@@ -120,7 +122,7 @@ public class Main {
         IncidentRequest slaReq = new IncidentRequest("Slow fix", payment, categories.findById("NET"), Impact.HIGH,
                 Urgency.HIGH, 10);
         Instant t0 = Instant.parse("2026-11-09T10:00:00Z");
-        Incident late = new Incident("INC-SLA", slaReq, Priority.P1,
+        Incident late = new Incident("INC-SLA", slaReq, reporter, Priority.P1,
                 t0, t0.plusSeconds(5 * 60), t0.plusSeconds(30 * 60));
         late.classify();
         late.assign();
@@ -193,7 +195,7 @@ public class Main {
         List<Technician> team = List.of(t1, t2, t3);
 
         Incident netInc = factory.create("INC-NET", new IncidentRequest(
-                "VPN down", payment, categories.findById("NET"), Impact.HIGH, Urgency.HIGH, 10));
+                "VPN down", payment, categories.findById("NET"), Impact.HIGH, Urgency.HIGH, 10), reporter);
 
         AssignmentStrategy skillBased = new SkillBasedAssignmentStrategy();
         AssignmentStrategy loadBased = new LoadBasedAssignmentStrategy();
@@ -202,7 +204,7 @@ public class Main {
         System.out.println("Load-based picks:  " + loadBased.assign(netInc, team).getName());
 
         Incident hwInc = factory.create("INC-HW", new IncidentRequest(
-                "Printer broken", payment, categories.findById("HW"), Impact.LOW, Urgency.LOW, 1));
+                "Printer broken", payment, categories.findById("HW"), Impact.LOW, Urgency.LOW, 1), reporter);
         t1.assignOne(); // Ravi now load 3 = full; he's the only HW tech
         try {
             skillBased.assign(hwInc, team);

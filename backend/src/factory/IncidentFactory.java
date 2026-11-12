@@ -9,6 +9,7 @@ import model.Incident;
 import model.IncidentRequest;
 import model.Priority;
 import model.SlaPolicy;
+import model.User;
 import strategy.PriorityStrategy;
 
 public class IncidentFactory {
@@ -24,7 +25,7 @@ public class IncidentFactory {
         this.priorityStrategy = priorityStrategy;
     }
 
-    public Incident create(String id, IncidentRequest request) {
+    public Incident create(String id, IncidentRequest request, User reporter) {
         Priority priority = priorityStrategy.calculate(
                 request.getImpact(),
                 request.getUrgency(),
@@ -39,6 +40,6 @@ public class IncidentFactory {
         Instant responseDeadline = now.plus(Duration.ofMinutes(policy.getResponseMinutes()));
         Instant resolutionDeadline = now.plus(Duration.ofMinutes(policy.getResolutionMinutes()));
 
-        return new Incident(id, request, priority, now, responseDeadline, resolutionDeadline);
+        return new Incident(id, request, reporter, priority, now, responseDeadline, resolutionDeadline);
     }
 }
