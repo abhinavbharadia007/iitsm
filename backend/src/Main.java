@@ -5,6 +5,7 @@ import strategy.*;
 import factory.*;
 import java.time.*;
 import repository.*;
+import service.IncidentService;
 import observer.*;
 
 public class Main {
@@ -236,6 +237,34 @@ public class Main {
         System.out.println("In-app inbox size: " + inApp.getInbox().size());
         System.out.println("In-app[0]: " + inApp.getInbox().get(0));
         System.out.println("Audit entries now: " + audit.getLog().size());
+
+        System.out.println("--- Workflow 1: report -> classify -> assign ---");
+        IncidentEventPublisher bus = new IncidentEventPublisher();
+        AuditObserver wfAudit = new AuditObserver();
+        NotificationObserver wfNotifier = new NotificationObserver(List.of(new ConsoleNotificationChannel()));
+        bus.subscribe(wfAudit);
+        bus.subscribe(wfNotifier);
+
+        List<Technician> wfTeam = List.of(
+                new Technician("T1", "Ravi", "ravi@corp.com", Set.of(categories.findById("NET")), 3),
+                new Technician("T2", "Mira", "mira@corp.com", Set.of(categories.findById("NET")), 3));
+
+        IncidentService service = new IncidentService(factory, new LoadBasedAssignmentStrategy(), wfTeam, bus);
+
+        IncidentRequest wfReq = new IncidentRequest("VPN down for the team", payment,
+                categories.findById("NET"), Impact.HIGH, Urgency.HIGH, 20);
+
+        Incident wfInc = service.report(wfReq, reporter);
+        System.out.println(
+                "Reported " + wfInc.getId() + " at priority " + wfInc.getPriority() + ", status " + wfInc.getStatus());
+        service.classify(wfInc, "admin-1");
+        System.out.println("After classify: " + wfInc.getStatus());
+        Technician handler = service.assign(wfInc, "admin-1");
+        System.out.println("Assigned to " + handler.getName() + ", status " + wfInc.getStatus()
+                + ", their load now " + handler.getActiveIncidents());
+        System.out.println("Audit trail for this workflow:");
+        for (AuditRecord r : wfAudit.getLog())
+            System.out.println("  " + r);
     }
 
 }
