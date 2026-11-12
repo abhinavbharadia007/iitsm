@@ -5,6 +5,7 @@ import strategy.*;
 import factory.*;
 import java.time.*;
 import repository.*;
+import service.DuplicateDetector;
 import service.IncidentService;
 import service.TechnicianRecommender;
 import observer.*;
@@ -304,6 +305,23 @@ public class Main {
             System.out.println(
                     "  " + t.getName() + " (load " + t.getActiveIncidents() + "/" + t.getMaxConcurrent() + ")");
         }
+
+        System.out.println("--- Duplicate detection ---");
+        List<Incident> existing = new ArrayList<>();
+        existing.add(factory.create("INC-D1", new IncidentRequest(
+                "Payment gateway is down for all users", payment, categories.findById("SW"), Impact.CRITICAL,
+                Urgency.CRITICAL, 100), reporter));
+        existing.add(factory.create("INC-D2", new IncidentRequest(
+                "Printer on 3rd floor not working", payment, categories.findById("HW"), Impact.LOW, Urgency.LOW, 2),
+                reporter));
+
+        DuplicateDetector detector = new DuplicateDetector(0.4);
+        List<Incident> dupes = detector.findSimilar("Payment gateway down for all users", existing);
+        System.out.println("Possible duplicates of 'Payment gateway down for all users':");
+        for (Incident d : dupes) {
+            System.out.println("  " + d.getId() + ": " + d.getDescription());
+        }
+        System.out.println("Count: " + dupes.size());
     }
 
 }
