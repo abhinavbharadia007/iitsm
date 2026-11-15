@@ -39,6 +39,7 @@ model/IncidentRequest.class
 service/DuplicateDetector.class
 repository/DbAuditObserver.class
 state/AssignedState.class
+api/CorsConfig.class
 state/AcknowledgedState.class
 exception/InvalidInputException.class
 repository/IncidentRow.class

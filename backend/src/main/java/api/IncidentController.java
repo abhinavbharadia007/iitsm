@@ -1,11 +1,11 @@
 package api;
 
 import java.util.List;
-
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.RequestParam;
 
 import model.Category;
 import model.Employee;
@@ -23,8 +23,13 @@ public class IncidentController {
     private final Backend backend = new Backend();
 
     @GetMapping("/incidents")
-    public List<IncidentRow> all() {
-        return backend.incidents.findAll();
+    public List<IncidentRow> all(
+            @RequestParam(required = false) String status,
+            @RequestParam(required = false) String priority,
+            @RequestParam(required = false) String categoryId,
+            @RequestParam(required = false) String serviceId,
+            @RequestParam(required = false) String technicianId) {
+        return backend.incidents.search(status, priority, categoryId, serviceId, technicianId);
     }
 
     @PostMapping("/incidents")

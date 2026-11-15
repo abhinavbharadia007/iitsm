@@ -19,7 +19,7 @@ public class IncidentRepository {
                 + "response_deadline, resolution_deadline, acknowledged_at, resolved_at) "
                 + "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)";
         try (Connection c = Database.connect();
-             PreparedStatement ps = c.prepareStatement(sql)) {
+                PreparedStatement ps = c.prepareStatement(sql)) {
             ps.setString(1, incident.getId());
             ps.setString(2, incident.getDescription());
             ps.setString(3, incident.getService().getId());
@@ -31,14 +31,17 @@ public class IncidentRepository {
             ps.setString(9, incident.getStatus());
             ps.setString(10, incident.getReporter().getId());
             ps.setString(11, incident.getAssignedTechnician() == null
-                    ? null : incident.getAssignedTechnician().getId());
+                    ? null
+                    : incident.getAssignedTechnician().getId());
             ps.setString(12, incident.getCreatedAt().toString());
             ps.setString(13, incident.getResponseDeadline().toString());
             ps.setString(14, incident.getResolutionDeadline().toString());
             ps.setString(15, incident.getAcknowledgedAt() == null
-                    ? null : incident.getAcknowledgedAt().toString());
+                    ? null
+                    : incident.getAcknowledgedAt().toString());
             ps.setString(16, incident.getResolvedAt() == null
-                    ? null : incident.getResolvedAt().toString());
+                    ? null
+                    : incident.getResolvedAt().toString());
             ps.executeUpdate();
         } catch (SQLException e) {
             throw new RuntimeException("Could not save incident", e);
@@ -48,7 +51,7 @@ public class IncidentRepository {
     public IncidentRow findById(String id) {
         String sql = "SELECT * FROM incidents WHERE id = ?";
         try (Connection c = Database.connect();
-             PreparedStatement ps = c.prepareStatement(sql)) {
+                PreparedStatement ps = c.prepareStatement(sql)) {
             ps.setString(1, id);
             try (ResultSet rs = ps.executeQuery()) {
                 return rs.next() ? map(rs) : null;
@@ -62,11 +65,53 @@ public class IncidentRepository {
         String sql = "SELECT * FROM incidents ORDER BY id";
         List<IncidentRow> rows = new ArrayList<>();
         try (Connection c = Database.connect();
-             PreparedStatement ps = c.prepareStatement(sql);
-             ResultSet rs = ps.executeQuery()) {
-            while (rs.next()) rows.add(map(rs));
+                PreparedStatement ps = c.prepareStatement(sql);
+                ResultSet rs = ps.executeQuery()) {
+            while (rs.next())
+                rows.add(map(rs));
         } catch (SQLException e) {
             throw new RuntimeException("Could not load incidents", e);
+        }
+        return rows;
+    }
+
+    public List<IncidentRow> search(String status, String priority, String categoryId,
+            String serviceId, String technicianId) {
+        StringBuilder sql = new StringBuilder("SELECT * FROM incidents WHERE 1=1");
+        List<String> params = new ArrayList<>();
+        if (status != null) {
+            sql.append(" AND status = ?");
+            params.add(status);
+        }
+        if (priority != null) {
+            sql.append(" AND priority = ?");
+            params.add(priority);
+        }
+        if (categoryId != null) {
+            sql.append(" AND category_id = ?");
+            params.add(categoryId);
+        }
+        if (serviceId != null) {
+            sql.append(" AND service_id = ?");
+            params.add(serviceId);
+        }
+        if (technicianId != null) {
+            sql.append(" AND assigned_technician_id = ?");
+            params.add(technicianId);
+        }
+        sql.append(" ORDER BY id");
+
+        List<IncidentRow> rows = new ArrayList<>();
+        try (Connection c = Database.connect();
+                PreparedStatement ps = c.prepareStatement(sql.toString())) {
+            for (int i = 0; i < params.size(); i++)
+                ps.setString(i + 1, params.get(i));
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next())
+                    rows.add(map(rs));
+            }
+        } catch (SQLException e) {
+            throw new RuntimeException("Could not search incidents", e);
         }
         return rows;
     }

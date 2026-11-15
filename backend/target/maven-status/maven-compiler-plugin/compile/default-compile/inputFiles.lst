@@ -1,6 +1,7 @@
 /Users/abhinavbharadia/project/iitsm/backend/src/main/java/Main.java
 /Users/abhinavbharadia/project/iitsm/backend/src/main/java/api/Application.java
 /Users/abhinavbharadia/project/iitsm/backend/src/main/java/api/Backend.java
+/Users/abhinavbharadia/project/iitsm/backend/src/main/java/api/CorsConfig.java
 /Users/abhinavbharadia/project/iitsm/backend/src/main/java/api/CreateIncidentRequest.java
 /Users/abhinavbharadia/project/iitsm/backend/src/main/java/api/IncidentController.java
 /Users/abhinavbharadia/project/iitsm/backend/src/main/java/db/Database.java
