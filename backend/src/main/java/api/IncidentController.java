@@ -3,18 +3,40 @@ package api;
 import java.util.List;
 
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 
-import repository.IncidentRepository;
+import model.Category;
+import model.Employee;
+import model.Impact;
+import model.Incident;
+import model.IncidentRequest;
+import model.Service;
+import model.Urgency;
+import model.User;
 import repository.IncidentRow;
 
 @RestController
 public class IncidentController {
 
-    private final IncidentRepository incidents = new IncidentRepository();
+    private final Backend backend = new Backend();
 
     @GetMapping("/incidents")
     public List<IncidentRow> all() {
-        return incidents.findAll();
+        return backend.incidents.findAll();
+    }
+
+    @PostMapping("/incidents")
+    public IncidentRow create(@RequestBody CreateIncidentRequest body) {
+        Service service = backend.services.findById(body.serviceId());
+        Category category = backend.categories.findById(body.categoryId());
+        IncidentRequest request = new IncidentRequest(
+                body.description(), service, category,
+                Impact.valueOf(body.impact()), Urgency.valueOf(body.urgency()), body.affectedUsers());
+
+        User reporter = new Employee("EMP-1", "Asha", "asha@corp.com"); // auth will supply this later
+        Incident created = backend.incidentService.report(request, reporter);
+        return backend.incidents.findById(created.getId());
     }
 }

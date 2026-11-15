@@ -25,6 +25,7 @@ model/Incident.class
 factory/IncidentFactory.class
 model/Category.class
 observer/NotificationChannel.class
+api/Backend.class
 strategy/LoadBasedAssignmentStrategy.class
 observer/NotificationObserver.class
 exception/NoAvailableTechnicianException.class
@@ -47,7 +48,9 @@ state/ResolvedState.class
 model/Technician.class
 strategy/PriorityStrategy.class
 repository/AuditRepository.class
+api/CreateIncidentRequest.class
 repository/IncidentRepository.class
+repository/ServiceRepository.class
 observer/IncidentEventPublisher.class
 exception/ItsmException.class
 model/User.class
