@@ -1,3 +1,4 @@
+
 import java.util.*;
 import exception.*;
 import model.*;
@@ -12,6 +13,9 @@ import observer.*;
 
 public class Main {
     public static void main(String[] args) {
+
+        db.Database.createSchema();
+        System.out.println("Schema ready");
 
         Map<Priority, SlaPolicy> policies = new EnumMap<>(Priority.class);
         policies.put(Priority.P1, new SlaPolicy(Priority.P1, 5, 30));
@@ -251,7 +255,7 @@ public class Main {
                 new Technician("T1", "Ravi", "ravi@corp.com", Set.of(categories.findById("NET")), 3),
                 new Technician("T2", "Mira", "mira@corp.com", Set.of(categories.findById("NET")), 3));
 
-        IncidentService service = new IncidentService(factory, new LoadBasedAssignmentStrategy(), wfTeam, bus);
+        IncidentService service = new IncidentService(factory, new LoadBasedAssignmentStrategy(), wfTeam, bus, new IncidentRepository());
 
         IncidentRequest wfReq = new IncidentRequest("VPN down for the team", payment,
                 categories.findById("NET"), Impact.HIGH, Urgency.HIGH, 20);
@@ -322,6 +326,33 @@ public class Main {
             System.out.println("  " + d.getId() + ": " + d.getDescription());
         }
         System.out.println("Count: " + dupes.size());
+
+        System.out.println("--- Persistence: audit ---");
+        AuditRepository auditRepo = new AuditRepository();
+        auditRepo.save(new AuditRecord(Instant.now(), "INC-DB-TEST", "admin-1", "CLASSIFY", "NEW", "CLASSIFIED"));
+        List<AuditRecord> stored = auditRepo.findByIncident("INC-DB-TEST");
+        System.out.println("Audit rows in DB for INC-DB-TEST: " + stored.size());
+        for (AuditRecord r : stored)
+            System.out.println("  " + r);
+
+        System.out.println("--- Persistence: incidents ---");
+        IncidentRepository incidentRepo = new IncidentRepository();
+        incidentRepo.save(wfInc);
+        IncidentRow row = incidentRepo.findById(wfInc.getId());
+        System.out.println("Loaded " + row.id() + " | status " + row.status()
+                + " | priority " + row.priority() + " | service " + row.serviceId()
+                + " | reporter " + row.reporterId());
+        System.out.println("Total incidents in DB: " + incidentRepo.findAll().size());
+
+        System.out.println("--- Persistence: live audit via Observer ---");
+        IncidentEventPublisher dbBus = new IncidentEventPublisher();
+        AuditRepository liveAudit = new AuditRepository();
+        dbBus.subscribe(new DbAuditObserver(liveAudit));
+
+        dbBus.publish(new IncidentEvent("INC-LIVE", "admin-1", "REPORT", "-", "NEW"));
+        dbBus.publish(new IncidentEvent("INC-LIVE", "admin-1", "CLASSIFY", "NEW", "CLASSIFIED"));
+
+        System.out.println("Audit rows persisted for INC-LIVE: " + liveAudit.findByIncident("INC-LIVE").size());
     }
 
 }

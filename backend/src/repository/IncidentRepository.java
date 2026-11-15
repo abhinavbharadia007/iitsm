@@ -1,0 +1,84 @@
+package repository;
+
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.util.ArrayList;
+import java.util.List;
+
+import db.Database;
+import model.Incident;
+
+public class IncidentRepository {
+
+    public void save(Incident incident) {
+        String sql = "INSERT OR REPLACE INTO incidents "
+                + "(id, description, service_id, category_id, impact, urgency, affected_users, "
+                + "priority, status, reporter_id, assigned_technician_id, created_at, "
+                + "response_deadline, resolution_deadline, acknowledged_at, resolved_at) "
+                + "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)";
+        try (Connection c = Database.connect();
+             PreparedStatement ps = c.prepareStatement(sql)) {
+            ps.setString(1, incident.getId());
+            ps.setString(2, incident.getDescription());
+            ps.setString(3, incident.getService().getId());
+            ps.setString(4, incident.getCategory().getId());
+            ps.setString(5, incident.getImpact().name());
+            ps.setString(6, incident.getUrgency().name());
+            ps.setInt(7, incident.getAffectedUsers());
+            ps.setString(8, incident.getPriority().name());
+            ps.setString(9, incident.getStatus());
+            ps.setString(10, incident.getReporter().getId());
+            ps.setString(11, incident.getAssignedTechnician() == null
+                    ? null : incident.getAssignedTechnician().getId());
+            ps.setString(12, incident.getCreatedAt().toString());
+            ps.setString(13, incident.getResponseDeadline().toString());
+            ps.setString(14, incident.getResolutionDeadline().toString());
+            ps.setString(15, incident.getAcknowledgedAt() == null
+                    ? null : incident.getAcknowledgedAt().toString());
+            ps.setString(16, incident.getResolvedAt() == null
+                    ? null : incident.getResolvedAt().toString());
+            ps.executeUpdate();
+        } catch (SQLException e) {
+            throw new RuntimeException("Could not save incident", e);
+        }
+    }
+
+    public IncidentRow findById(String id) {
+        String sql = "SELECT * FROM incidents WHERE id = ?";
+        try (Connection c = Database.connect();
+             PreparedStatement ps = c.prepareStatement(sql)) {
+            ps.setString(1, id);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() ? map(rs) : null;
+            }
+        } catch (SQLException e) {
+            throw new RuntimeException("Could not load incident", e);
+        }
+    }
+
+    public List<IncidentRow> findAll() {
+        String sql = "SELECT * FROM incidents ORDER BY id";
+        List<IncidentRow> rows = new ArrayList<>();
+        try (Connection c = Database.connect();
+             PreparedStatement ps = c.prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()) {
+            while (rs.next()) rows.add(map(rs));
+        } catch (SQLException e) {
+            throw new RuntimeException("Could not load incidents", e);
+        }
+        return rows;
+    }
+
+    private IncidentRow map(ResultSet rs) throws SQLException {
+        return new IncidentRow(
+                rs.getString("id"), rs.getString("description"), rs.getString("service_id"),
+                rs.getString("category_id"), rs.getString("impact"), rs.getString("urgency"),
+                rs.getInt("affected_users"), rs.getString("priority"), rs.getString("status"),
+                rs.getString("reporter_id"), rs.getString("assigned_technician_id"),
+                rs.getString("created_at"), rs.getString("response_deadline"),
+                rs.getString("resolution_deadline"), rs.getString("acknowledged_at"),
+                rs.getString("resolved_at"));
+    }
+}
