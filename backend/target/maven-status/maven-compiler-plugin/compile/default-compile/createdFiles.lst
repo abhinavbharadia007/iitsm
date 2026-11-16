@@ -46,6 +46,7 @@ state/AssignedState.class
 api/CorsConfig.class
 state/AcknowledgedState.class
 exception/InvalidInputException.class
+api/ApiExceptionHandler.class
 repository/IncidentRow.class
 model/Role.class
 service/TechnicianRecommender.class

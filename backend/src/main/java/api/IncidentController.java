@@ -18,6 +18,8 @@ import model.Urgency;
 import model.User;
 import repository.IncidentRow;
 
+import exception.InvalidInputException;
+
 @RestController
 public class IncidentController {
 
@@ -38,6 +40,24 @@ public class IncidentController {
         return backend.incidents.findById(id);
     }
 
+    @PostMapping("/incidents/{id}/{action}")
+    public IncidentRow transition(@PathVariable String id, @PathVariable String action) {
+        Incident inc = backend.live.get(id);
+        if (inc == null)
+            throw new InvalidInputException("Incident not loaded in this session: " + id);
+        switch (action) {
+            case "classify" -> backend.incidentService.classify(inc, "admin-1");
+            case "assign" -> backend.incidentService.assign(inc, "admin-1");
+            case "acknowledge" -> backend.incidentService.acknowledge(inc, "tech-1");
+            case "start" -> backend.incidentService.startWork(inc, "tech-1");
+            case "resolve" -> backend.incidentService.resolve(inc, "tech-1");
+            case "verify" -> backend.incidentService.verify(inc, "emp-1");
+            case "close" -> backend.incidentService.close(inc, "admin-1");
+            default -> throw new InvalidInputException("Unknown action: " + action);
+        }
+        return backend.incidents.findById(id);
+    }
+
     @PostMapping("/incidents")
     public IncidentRow create(@RequestBody CreateIncidentRequest body) {
         Service service = backend.services.findById(body.serviceId());
@@ -48,6 +68,7 @@ public class IncidentController {
 
         User reporter = new Employee("EMP-1", "Asha", "asha@corp.com"); // auth will supply this later
         Incident created = backend.incidentService.report(request, reporter);
+        backend.live.put(created.getId(), created);
         return backend.incidents.findById(created.getId());
     }
 }

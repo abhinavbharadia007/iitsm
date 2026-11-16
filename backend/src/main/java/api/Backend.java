@@ -5,6 +5,7 @@ import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.HashMap;
 
 import factory.IncidentFactory;
 import model.BusinessCriticality;
@@ -13,6 +14,7 @@ import model.Priority;
 import model.Service;
 import model.SlaPolicy;
 import model.Technician;
+import model.Incident;
 import observer.IncidentEventPublisher;
 import repository.AuditRepository;
 import repository.CategoryRepository;
@@ -28,6 +30,7 @@ public class Backend {
     public final ServiceRepository services = new ServiceRepository();
     public final IncidentRepository incidents = new IncidentRepository();
     public final IncidentService incidentService;
+    public final Map<String, Incident> live = new HashMap<>();
 
     public Backend() {
         categories.add(new Category("NET", "Network"));
