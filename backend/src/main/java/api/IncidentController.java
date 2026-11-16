@@ -6,6 +6,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.PathVariable;
 
 import model.Category;
 import model.Employee;
@@ -30,6 +31,11 @@ public class IncidentController {
             @RequestParam(required = false) String serviceId,
             @RequestParam(required = false) String technicianId) {
         return backend.incidents.search(status, priority, categoryId, serviceId, technicianId);
+    }
+
+    @GetMapping("/incidents/{id}")
+    public IncidentRow byId(@PathVariable String id) {
+        return backend.incidents.findById(id);
     }
 
     @PostMapping("/incidents")
