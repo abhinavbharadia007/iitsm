@@ -10,6 +10,11 @@ function TechnicianDashboard({ username, onLogout }) {
     return saved ? JSON.parse(saved) : [];
   });
 
+  // Show only incidents assigned to this technician
+  const assignedIncidents = incidents.filter(
+    incident => incident.assignedTechnician === username
+  );
+
   const statuses = [
     'CLASSIFIED',
     'ASSIGNED',
@@ -20,7 +25,7 @@ function TechnicianDashboard({ username, onLogout }) {
     'CLOSED'
   ];
 
-  // Save status updates in browser storage
+  // Save status updates
   useEffect(() => {
     localStorage.setItem(
       'employeeIncidents',
@@ -28,27 +33,55 @@ function TechnicianDashboard({ username, onLogout }) {
     );
   }, [incidents]);
 
-  const updateStatus = (id, newStatus) => {
-    setIncidents(previous =>
-      previous.map(incident =>
-        incident.id === id
-          ? { ...incident, status: newStatus }
-          : incident
-      )
-    );
+  // Update incident status
+const updateStatus = (id, newStatus) => {
+  setIncidents(previous =>
+    previous.map(incident =>
+      incident.id === id
+        ? {
+            ...incident,
+            status: newStatus,
 
-    alert('Incident status updated!');
-  };
+            // Record resolution time
+            ...(newStatus === 'RESOLVED'
+              ? { resolvedAt: new Date().toISOString() }
+              : {})
+          }
+        : incident
+    )
+  );
 
-  const total = incidents.length;
+  alert('Incident status updated!');
+};
 
-  const active = incidents.filter(
-    i => !['RESOLVED', 'CLOSED'].includes(i.status)
+  // Technician statistics
+  const totalAssigned = assignedIncidents.length;
+
+  const pendingIncidents = assignedIncidents.filter(
+    incident =>
+      !['RESOLVED', 'VERIFIED', 'CLOSED'].includes(incident.status)
   ).length;
 
-  const resolved = incidents.filter(
-    i => ['RESOLVED', 'CLOSED'].includes(i.status)
+  const completedIncidents = assignedIncidents.filter(
+    incident =>
+      ['RESOLVED', 'VERIFIED', 'CLOSED'].includes(incident.status)
   ).length;
+  // Incident Priority Breakdown
+const criticalIncidents = assignedIncidents.filter(
+  incident => incident.impact === 'CRITICAL'
+).length;
+
+const highPriorityIncidents = assignedIncidents.filter(
+  incident => incident.impact === 'HIGH'
+).length;
+
+const mediumPriorityIncidents = assignedIncidents.filter(
+  incident => incident.impact === 'MEDIUM'
+).length;
+
+const lowPriorityIncidents = assignedIncidents.filter(
+  incident => incident.impact === 'LOW'
+).length;
 
   return (
     <div className="employee-dashboard">
@@ -90,25 +123,27 @@ function TechnicianDashboard({ username, onLogout }) {
         {activePage === 'dashboard' && (
           <section>
 
+            {/* Technician Statistics */}
             <div className="employee-stats">
 
               <div className="stat-card">
-                <h3>{total}</h3>
-                <p>Total Incidents</p>
+                <h3>{totalAssigned}</h3>
+                <p>Total Assigned</p>
               </div>
 
               <div className="stat-card">
-                <h3>{active}</h3>
-                <p>Active Incidents</p>
+                <h3>{pendingIncidents}</h3>
+                <p>Pending Incidents</p>
               </div>
 
               <div className="stat-card">
-                <h3>{resolved}</h3>
-                <p>Resolved Incidents</p>
+                <h3>{completedIncidents}</h3>
+                <p>Completed Incidents</p>
               </div>
 
             </div>
 
+            {/* Welcome Panel */}
             <div className="employee-welcome">
               <h2>Technician Portal</h2>
 
@@ -122,26 +157,80 @@ function TechnicianDashboard({ username, onLogout }) {
               </button>
             </div>
 
+            {/* NEW: Workload Overview */}
+            <div className="incident-section">
+              <h2>My Workload Overview</h2>
+
+              <div className="stats-container">
+
+                <div className="stat-card">
+                  <h3>Assigned</h3>
+                  <h2>{totalAssigned}</h2>
+                </div>
+
+                <div className="stat-card">
+                  <h3>Pending</h3>
+                  <h2>{pendingIncidents}</h2>
+                </div>
+
+                <div className="stat-card">
+                  <h3>Completed</h3>
+                  <h2>{completedIncidents}</h2>
+                </div>
+
+              </div>
+            </div>
+            {/* Incident Priority Breakdown */}
+<div className="incident-section">
+  <h2>Incident Priority Breakdown</h2>
+
+  <div className="stats-container">
+
+    <div className="stat-card">
+      <h3>Critical</h3>
+      <h2>{criticalIncidents}</h2>
+    </div>
+
+    <div className="stat-card">
+      <h3>High</h3>
+      <h2>{highPriorityIncidents}</h2>
+    </div>
+
+    <div className="stat-card">
+      <h3>Medium</h3>
+      <h2>{mediumPriorityIncidents}</h2>
+    </div>
+
+    <div className="stat-card">
+      <h3>Low</h3>
+      <h2>{lowPriorityIncidents}</h2>
+    </div>
+
+  </div>
+</div>
+
           </section>
         )}
 
         {activePage === 'incidents' && (
           <section className="incident-list">
 
-            {incidents.length === 0 ? (
+            {assignedIncidents.length === 0 ? (
               <div className="empty-state">
-                <h2>No incidents available</h2>
-                <p>Employee-reported incidents will appear here.</p>
+                <h2>No assigned incidents</h2>
+                <p>
+                  Incidents assigned to you by the Admin
+                  will appear here.
+                </p>
               </div>
             ) : (
 
-              incidents.map(incident => {
+              assignedIncidents.map(incident => {
                 const currentIndex = statuses.indexOf(
                   incident.status
                 );
 
-                const nextStatus =
-                  statuses[currentIndex + 1];
+                const nextStatus = statuses[currentIndex + 1];
 
                 return (
                   <div className="incident-item" key={incident.id}>
@@ -175,6 +264,30 @@ function TechnicianDashboard({ username, onLogout }) {
                     <p>
                       <strong>Current Status:</strong> {incident.status}
                     </p>
+
+                    {/* Incident Progress Tracker */}
+                    <div className="progress-tracker">
+                      {statuses.map((status, index) => {
+                        const currentIndex = statuses.indexOf(
+                          incident.status
+                        );
+
+                        return (
+                          <div
+                            key={status}
+                            className={`progress-step ${
+                              index <= currentIndex ? 'completed' : ''
+                            }`}
+                          >
+                            <div className="progress-circle">
+                              {index + 1}
+                            </div>
+
+                            <span>{status.replace('_', ' ')}</span>
+                          </div>
+                        );
+                      })}
+                    </div>
 
                     {nextStatus && (
                       <button

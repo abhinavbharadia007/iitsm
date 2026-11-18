@@ -621,3 +621,429 @@ form button:hover,
     min-width: 85px;
   }
 }
+/* Admin Analytics Styling */
+
+.incident-section {
+  margin-bottom: 25px;
+}
+
+.incident-section h2 {
+  margin-bottom: 20px;
+  color: #172554;
+}
+
+.stat-card {
+  border-left: 5px solid #2563eb;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.stat-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.08);
+}
+
+.stat-card h3 {
+  font-size: 15px;
+  color: #64748b;
+}
+
+.stat-card h2 {
+  font-size: 28px;
+  margin-top: 10px;
+}
+/* Priority Badges */
+
+.priority-badge {
+  display: inline-block;
+  padding: 5px 12px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+}
+
+.priority-critical {
+  background: #fee2e2;
+  color: #b91c1c;
+}
+
+.priority-high {
+  background: #ffedd5;
+  color: #c2410c;
+}
+
+.priority-medium {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.priority-low {
+  background: #dcfce7;
+  color: #15803d;
+}
+/* Incident Status Badges */
+
+.status-badge {
+  display: inline-block;
+  padding: 5px 12px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.status-classified {
+  background: #e2e8f0;
+  color: #475569;
+}
+
+.status-assigned {
+  background: #dbeafe;
+  color: #1d4ed8;
+}
+
+.status-acknowledged {
+  background: #ede9fe;
+  color: #6d28d9;
+}
+
+.status-in-progress {
+  background: #ffedd5;
+  color: #c2410c;
+}
+
+.status-resolved {
+  background: #dcfce7;
+  color: #15803d;
+}
+
+.status-verified {
+  background: #cffafe;
+  color: #0e7490;
+}
+
+.status-closed {
+  background: #e2e8f0;
+  color: #334155;
+}
+.progress-tracker {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 25px 0;
+  overflow-x: auto;
+}
+
+.progress-step {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 75px;
+  text-align: center;
+  font-size: 11px;
+  color: #94a3b8;
+}
+
+.progress-circle {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 2px solid #cbd5e1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 8px;
+  font-weight: bold;
+}
+
+.progress-step.completed {
+  color: #2563eb;
+}
+
+.progress-step.completed .progress-circle {
+  background: #2563eb;
+  color: white;
+  border-color: #2563eb;
+}
+/* SLA Monitoring Badges */
+.sla-badge {
+  display: inline-block;
+  padding: 6px 12px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.sla-on-track {
+  background: #dcfce7;
+  color: #15803d;
+}
+
+.sla-approaching {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.sla-breached {
+  background: #fee2e2;
+  color: #b91c1c;
+}
+
+.sla-met {
+  background: #dbeafe;
+  color: #1d4ed8;
+}
+
+.sla-resolved {
+  background: #dcfce7;
+  color: #15803d;
+}
+
+.sla-unknown {
+  background: #e2e8f0;
+  color: #475569;
+}
+
+
+/* =========================================================
+   FINAL UI POLISH — I-ITSM
+   These overrides preserve the existing dashboard classes
+   while improving consistency, spacing and responsiveness.
+   ========================================================= */
+
+:root {
+  color-scheme: light;
+  --itsm-navy: #172554;
+  --itsm-blue: #2563eb;
+  --itsm-blue-dark: #1d4ed8;
+  --itsm-text: #1e293b;
+  --itsm-muted: #64748b;
+  --itsm-border: #e2e8f0;
+  --itsm-surface: #ffffff;
+  --itsm-page: #f1f5f9;
+}
+
+html {
+  min-width: 320px;
+  scroll-behavior: smooth;
+}
+
+body {
+  min-width: 320px;
+  color: var(--itsm-text);
+  background: var(--itsm-page);
+  line-height: 1.5;
+}
+
+button,
+input,
+textarea,
+select {
+  font: inherit;
+}
+
+button {
+  transition: background-color 0.2s ease, color 0.2s ease,
+    border-color 0.2s ease, box-shadow 0.2s ease,
+    transform 0.2s ease;
+}
+
+button:focus-visible,
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible {
+  outline: 3px solid rgba(37, 99, 235, 0.25);
+  outline-offset: 2px;
+}
+
+.sidebar {
+  flex: 0 0 250px;
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  overflow-y: auto;
+}
+
+.sidebar button {
+  width: 100%;
+  min-height: 44px;
+}
+
+.sidebar button:active,
+.main-content button:active {
+  transform: translateY(1px);
+}
+
+.main-content {
+  width: 100%;
+  max-width: 1600px;
+  margin: 0 auto;
+}
+
+.main-content header {
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--itsm-border);
+}
+
+.stats-container {
+  align-items: stretch;
+}
+
+.stat-card {
+  min-width: 0;
+  border-radius: 14px;
+}
+
+.stat-card h2 {
+  overflow-wrap: anywhere;
+}
+
+.incident-section {
+  border-radius: 14px;
+}
+
+.incident-section > h2 {
+  line-height: 1.3;
+}
+
+.incident-card {
+  overflow-wrap: anywhere;
+  border-radius: 12px;
+}
+
+.incident-card:last-child {
+  margin-bottom: 0;
+}
+
+input,
+textarea,
+select {
+  max-width: 100%;
+}
+
+select {
+  cursor: pointer;
+}
+
+textarea {
+  line-height: 1.5;
+}
+
+form button,
+.main-content > button,
+.login-card button,
+.login-box button {
+  min-height: 44px;
+}
+
+.sla-badge,
+.status-badge,
+.priority-badge {
+  white-space: nowrap;
+  line-height: 1.4;
+}
+
+.progress-tracker {
+  scrollbar-width: thin;
+  scrollbar-color: #cbd5e1 transparent;
+}
+
+@media (max-width: 900px) {
+  .sidebar {
+    flex-basis: 220px;
+    width: 220px;
+    padding: 24px 16px;
+  }
+
+  .main-content {
+    padding: 26px;
+  }
+
+  .stats-container {
+    grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
+    gap: 15px;
+  }
+}
+
+@media (max-width: 768px) {
+  .dashboard-container {
+    flex-direction: column;
+  }
+
+  .sidebar {
+    position: relative;
+    top: auto;
+    width: 100%;
+    height: auto;
+    min-height: auto;
+    flex: none;
+  }
+
+  .sidebar button {
+    width: 100%;
+  }
+
+  .main-content {
+    padding: 20px;
+  }
+
+  .main-content header {
+    align-items: flex-start;
+  }
+
+  .incident-section {
+    padding: 18px;
+  }
+}
+
+@media (max-width: 520px) {
+  .main-content {
+    padding: 14px;
+  }
+
+  .main-content header h1 {
+    font-size: 21px;
+  }
+
+  .stats-container {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+
+  .stat-card {
+    padding: 19px;
+  }
+
+  .incident-section {
+    padding: 15px;
+  }
+
+  .incident-card {
+    padding: 15px;
+  }
+
+  .login-layout {
+    width: 100%;
+    margin: 28px auto;
+    padding: 0 14px;
+  }
+
+  .login-card {
+    padding: 22px;
+  }
+
+  .navbar {
+    padding: 15px 18px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}
