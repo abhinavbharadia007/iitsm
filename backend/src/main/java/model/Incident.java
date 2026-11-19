@@ -9,6 +9,7 @@ import state.NewState;
 public class Incident {
     private final String id;
     private final String description;
+    private final String title;
     private final Service service;
     private final Impact impact;
     private final Urgency urgency;
@@ -24,7 +25,7 @@ public class Incident {
     private Instant resolvedAt;
     private IncidentState state = new NewState();
 
-    public Incident(String id, IncidentRequest request,User reporter, Priority priority,
+    public Incident(String id, IncidentRequest request, User reporter, Priority priority,
                     Instant createdAt, Instant responseDeadline, Instant resolutionDeadline) {
         if (id == null || id.isBlank())
             throw new InvalidInputException("Incident id is required");
@@ -39,6 +40,7 @@ public class Incident {
         this.id = id;
         this.reporter = reporter;
         this.description = request.getDescription();
+        this.title = request.getTitle();
         this.service = request.getService();
         this.impact = request.getImpact();
         this.urgency = request.getUrgency();
@@ -52,6 +54,7 @@ public class Incident {
 
     public String getId() { return id; }
     public String getDescription() { return description; }
+    public String getTitle() { return title; }
     public Service getService() { return service; }
     public Impact getImpact() { return impact; }
     public Urgency getUrgency() { return urgency; }

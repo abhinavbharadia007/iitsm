@@ -63,7 +63,7 @@ public class IncidentController {
         Service service = backend.services.findById(body.serviceId());
         Category category = backend.categories.findById(body.categoryId());
         IncidentRequest request = new IncidentRequest(
-                body.description(), service, category,
+                body.description(), body.title(), service, category,
                 Impact.valueOf(body.impact()), Urgency.valueOf(body.urgency()), body.affectedUsers());
 
         User reporter = new Employee("EMP-1", "Asha", "asha@corp.com"); // auth will supply this later

@@ -16,8 +16,8 @@ public class IncidentRepository {
         String sql = "INSERT OR REPLACE INTO incidents "
                 + "(id, description, service_id, category_id, impact, urgency, affected_users, "
                 + "priority, status, reporter_id, assigned_technician_id, created_at, "
-                + "response_deadline, resolution_deadline, acknowledged_at, resolved_at) "
-                + "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)";
+                + "response_deadline, resolution_deadline, acknowledged_at, resolved_at, title) "
+                + "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)";
         try (Connection c = Database.connect();
                 PreparedStatement ps = c.prepareStatement(sql)) {
             ps.setString(1, incident.getId());
@@ -42,6 +42,7 @@ public class IncidentRepository {
             ps.setString(16, incident.getResolvedAt() == null
                     ? null
                     : incident.getResolvedAt().toString());
+            ps.setString(17, incident.getTitle());
             ps.executeUpdate();
         } catch (SQLException e) {
             throw new RuntimeException("Could not save incident", e);
@@ -118,10 +119,10 @@ public class IncidentRepository {
 
     private IncidentRow map(ResultSet rs) throws SQLException {
         return new IncidentRow(
-                rs.getString("id"), rs.getString("description"), rs.getString("service_id"),
-                rs.getString("category_id"), rs.getString("impact"), rs.getString("urgency"),
-                rs.getInt("affected_users"), rs.getString("priority"), rs.getString("status"),
-                rs.getString("reporter_id"), rs.getString("assigned_technician_id"),
+                rs.getString("id"), rs.getString("title"), rs.getString("description"),
+                rs.getString("service_id"), rs.getString("category_id"), rs.getString("impact"),
+                rs.getString("urgency"), rs.getInt("affected_users"), rs.getString("priority"),
+                rs.getString("status"), rs.getString("reporter_id"), rs.getString("assigned_technician_id"),
                 rs.getString("created_at"), rs.getString("response_deadline"),
                 rs.getString("resolution_deadline"), rs.getString("acknowledged_at"),
                 rs.getString("resolved_at"));

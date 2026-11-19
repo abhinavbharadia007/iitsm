@@ -21,6 +21,7 @@ public class Database {
             CREATE TABLE IF NOT EXISTS incidents (
                 id TEXT PRIMARY KEY,
                 description TEXT NOT NULL,
+                title TEXT,
                 service_id TEXT,
                 category_id TEXT,
                 impact TEXT,
