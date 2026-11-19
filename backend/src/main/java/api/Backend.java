@@ -76,6 +76,9 @@ public class Backend {
 
         IncidentEventPublisher publisher = new IncidentEventPublisher();
         publisher.subscribe(new DbAuditObserver(new AuditRepository()));
+        publisher.subscribe(new observer.NotificationObserver(List.of(
+                new observer.ConsoleNotificationChannel(),
+                new observer.EmailNotificationChannel(new observer.ExternalEmailClient(), "it-support@iitsm.com"))));
 
         incidentService = new IncidentService(
                 factory, new LoadBasedAssignmentStrategy(), team, publisher, incidents);
