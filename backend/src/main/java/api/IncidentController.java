@@ -44,6 +44,8 @@ public class IncidentController {
     public IncidentRow transition(@PathVariable String id, @PathVariable String action) {
         Incident inc = backend.live.get(id);
         if (inc == null)
+            inc = backend.rehydrate(id);
+        if (inc == null)
             throw new InvalidInputException("Incident not loaded in this session: " + id);
         switch (action) {
             case "classify" -> backend.incidentService.classify(inc, "admin-1");

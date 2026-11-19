@@ -1,0 +1,6 @@
+{
+  "java.saveActions.organizeImports": false,
+  "editor.codeActionsOnSave": {},
+  "java.completion.importOrder": [],
+  "java.completion.guessMethodArguments": false
+}

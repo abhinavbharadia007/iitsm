@@ -1,6 +1,6 @@
-
 package api;
 
+import java.time.Instant;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
@@ -10,18 +10,24 @@ import java.util.HashMap;
 import factory.IncidentFactory;
 import model.BusinessCriticality;
 import model.Category;
+import model.Employee;
+import model.Impact;
+import model.Incident;
 import model.Priority;
 import model.Service;
 import model.SlaPolicy;
 import model.Technician;
-import model.Incident;
+import model.Urgency;
+import model.User;
 import observer.IncidentEventPublisher;
 import repository.AuditRepository;
 import repository.CategoryRepository;
 import repository.DbAuditObserver;
 import repository.IncidentRepository;
+import repository.IncidentRow;
 import repository.ServiceRepository;
 import service.IncidentService;
+import state.IncidentState;
 import strategy.LoadBasedAssignmentStrategy;
 import strategy.RuleBasedPriorityStrategy;
 
@@ -31,6 +37,7 @@ public class Backend {
     public final IncidentRepository incidents = new IncidentRepository();
     public final IncidentService incidentService;
     public final Map<String, Incident> live = new HashMap<>();
+    public final List<Technician> team;
 
     public Backend() {
         categories.add(new Category("NET", "Network"));
@@ -59,7 +66,7 @@ public class Backend {
 
         IncidentFactory factory = new IncidentFactory(policies, new RuleBasedPriorityStrategy());
 
-        List<Technician> team = List.of(
+        team = List.of(
                 new Technician("T1", "Ravi", "ravi@corp.com",
                         Set.of(categories.findById("NET"), categories.findById("HW")), 5),
                 new Technician("T2", "Mira", "mira@corp.com",
@@ -72,5 +79,35 @@ public class Backend {
 
         incidentService = new IncidentService(
                 factory, new LoadBasedAssignmentStrategy(), team, publisher, incidents);
+    }
+
+    // Rebuild a persisted incident (with its saved state) into the live map, so transitions survive a restart.
+    public Incident rehydrate(String id) {
+        IncidentRow row = incidents.findById(id);
+        if (row == null) return null;
+
+        Service service = services.findById(row.serviceId());
+        Category category = categories.findById(row.categoryId());
+        User reporter = new Employee(row.reporterId(), row.reporterId(), row.reporterId() + "@iitsm.com");
+
+        Technician tech = null;
+        if (row.assignedTechnicianId() != null) {
+            for (Technician t : team) {
+                if (t.getId().equals(row.assignedTechnicianId())) { tech = t; break; }
+            }
+        }
+
+        Instant ack = row.acknowledgedAt() == null ? null : Instant.parse(row.acknowledgedAt());
+        Instant res = row.resolvedAt() == null ? null : Instant.parse(row.resolvedAt());
+
+        Incident incident = new Incident(
+                row.id(), row.title(), row.description(), service, category,
+                Impact.valueOf(row.impact()), Urgency.valueOf(row.urgency()), row.affectedUsers(),
+                reporter, tech, Priority.valueOf(row.priority()), Instant.parse(row.createdAt()),
+                Instant.parse(row.responseDeadline()), Instant.parse(row.resolutionDeadline()),
+                ack, res, IncidentState.fromName(row.status()));
+
+        live.put(id, incident);
+        return incident;
     }
 }

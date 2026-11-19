@@ -1,7 +1,7 @@
 package model;
 
 import java.time.Instant;
-
+import model.Category;
 import exception.InvalidInputException;
 import state.IncidentState;
 import state.NewState;
@@ -26,7 +26,7 @@ public class Incident {
     private IncidentState state = new NewState();
 
     public Incident(String id, IncidentRequest request, User reporter, Priority priority,
-                    Instant createdAt, Instant responseDeadline, Instant resolutionDeadline) {
+            Instant createdAt, Instant responseDeadline, Instant resolutionDeadline) {
         if (id == null || id.isBlank())
             throw new InvalidInputException("Incident id is required");
         if (request == null)
@@ -52,38 +52,135 @@ public class Incident {
         this.resolutionDeadline = resolutionDeadline;
     }
 
-    public String getId() { return id; }
-    public String getDescription() { return description; }
-    public String getTitle() { return title; }
-    public Service getService() { return service; }
-    public Impact getImpact() { return impact; }
-    public Urgency getUrgency() { return urgency; }
-    public int getAffectedUsers() { return affectedUsers; }
-    public Category getCategory() { return category; }
-    public Priority getPriority() { return priority; }
-    public String getStatus() { return state.getName(); }
-    public Instant getCreatedAt() { return createdAt; }
-    public Instant getResponseDeadline() { return responseDeadline; }
-    public Instant getResolutionDeadline() { return resolutionDeadline; }
-    public Instant getAcknowledgedAt() { return acknowledgedAt; }
-    public Instant getResolvedAt() { return resolvedAt; }
-    public User getReporter() { return reporter; }
-    public Technician getAssignedTechnician() { return assignedTechnician; }
-    public void assignTo(Technician technician) { this.assignedTechnician = technician; }
+    public Incident(String id, String title, String description, Service service, Category category,
+            Impact impact, Urgency urgency, int affectedUsers, User reporter,
+            Technician assignedTechnician, Priority priority, Instant createdAt,
+            Instant responseDeadline, Instant resolutionDeadline,
+            Instant acknowledgedAt, Instant resolvedAt, IncidentState state) {
+        this.id = id;
+        this.title = title;
+        this.description = description;
+        this.service = service;
+        this.category = category;
+        this.impact = impact;
+        this.urgency = urgency;
+        this.affectedUsers = affectedUsers;
+        this.reporter = reporter;
+        this.assignedTechnician = assignedTechnician;
+        this.priority = priority;
+        this.createdAt = createdAt;
+        this.responseDeadline = responseDeadline;
+        this.resolutionDeadline = resolutionDeadline;
+        this.acknowledgedAt = acknowledgedAt;
+        this.resolvedAt = resolvedAt;
+        this.state = state;
+    }
 
-    public void classify()  { state = state.classify(this); }
-    public void assign()    { state = state.assign(this); }
-    public void startWork() { state = state.startWork(this); }
-    public void verify()    { state = state.verify(this); }
-    public void close()     { state = state.close(this); }
+    public String getId() {
+        return id;
+    }
 
-    public void acknowledge() { acknowledge(Instant.now()); }
+    public String getDescription() {
+        return description;
+    }
+
+    public String getTitle() {
+        return title;
+    }
+
+    public Service getService() {
+        return service;
+    }
+
+    public Impact getImpact() {
+        return impact;
+    }
+
+    public Urgency getUrgency() {
+        return urgency;
+    }
+
+    public int getAffectedUsers() {
+        return affectedUsers;
+    }
+
+    public Category getCategory() {
+        return category;
+    }
+
+    public Priority getPriority() {
+        return priority;
+    }
+
+    public String getStatus() {
+        return state.getName();
+    }
+
+    public Instant getCreatedAt() {
+        return createdAt;
+    }
+
+    public Instant getResponseDeadline() {
+        return responseDeadline;
+    }
+
+    public Instant getResolutionDeadline() {
+        return resolutionDeadline;
+    }
+
+    public Instant getAcknowledgedAt() {
+        return acknowledgedAt;
+    }
+
+    public Instant getResolvedAt() {
+        return resolvedAt;
+    }
+
+    public User getReporter() {
+        return reporter;
+    }
+
+    public Technician getAssignedTechnician() {
+        return assignedTechnician;
+    }
+
+    public void assignTo(Technician technician) {
+        this.assignedTechnician = technician;
+    }
+
+    public void classify() {
+        state = state.classify(this);
+    }
+
+    public void assign() {
+        state = state.assign(this);
+    }
+
+    public void startWork() {
+        state = state.startWork(this);
+    }
+
+    public void verify() {
+        state = state.verify(this);
+    }
+
+    public void close() {
+        state = state.close(this);
+    }
+
+    public void acknowledge() {
+        acknowledge(Instant.now());
+    }
+
     public void acknowledge(Instant at) {
         state = state.acknowledge(this);
         acknowledgedAt = at;
     }
 
-    public void resolve() { resolve(Instant.now()); }
+    public void resolve() {
+        resolve(Instant.now());
+    }
+
     public void resolve(Instant at) {
         state = state.resolve(this);
         resolvedAt = at;
