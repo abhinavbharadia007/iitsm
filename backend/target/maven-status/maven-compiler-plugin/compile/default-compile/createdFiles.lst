@@ -1,3 +1,4 @@
+api/JwtService.class
 model/Urgency.class
 model/Impact.class
 model/SlaPolicy.class
@@ -22,6 +23,7 @@ observer/AuditObserver.class
 exception/InvalidTransitionException.class
 observer/ConsoleNotificationChannel.class
 model/BusinessCriticality.class
+api/JwtDemo.class
 model/Incident.class
 factory/IncidentFactory.class
 model/Category.class
