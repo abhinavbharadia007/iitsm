@@ -1,3 +1,4 @@
+api/LoginController$LoginRequest.class
 api/JwtService.class
 model/Urgency.class
 model/Impact.class
@@ -22,14 +23,16 @@ model/Service.class
 observer/AuditObserver.class
 exception/InvalidTransitionException.class
 observer/ConsoleNotificationChannel.class
+api/LoginController.class
 model/BusinessCriticality.class
-api/JwtDemo.class
 model/Incident.class
+api/JwtAuthFilter.class
 factory/IncidentFactory.class
-api/BcryptDemo.class
 model/Category.class
 observer/NotificationChannel.class
 api/Backend.class
+api/AuthService$Account.class
+api/AuthService.class
 strategy/LoadBasedAssignmentStrategy.class
 observer/NotificationObserver.class
 exception/NoAvailableTechnicianException.class
