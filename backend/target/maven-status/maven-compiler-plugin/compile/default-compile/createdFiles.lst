@@ -39,6 +39,7 @@ state/ClosedState.class
 repository/ReportRepository$Count.class
 repository/ReportRepository.class
 model/IncidentRequest.class
+api/SecurityConfig.class
 repository/ReportRepository$Overview.class
 service/DuplicateDetector.class
 repository/DbAuditObserver.class
