@@ -88,7 +88,10 @@ public class Backend {
     public Incident rehydrate(String id) {
         IncidentRow row = incidents.findById(id);
         if (row == null) return null;
+        return rehydrateFromRow(row);
+    }
 
+    public Incident rehydrateFromRow(IncidentRow row) {
         Service service = services.findById(row.serviceId());
         Category category = categories.findById(row.categoryId());
         User reporter = new Employee(row.reporterId(), row.reporterId(), row.reporterId() + "@iitsm.com");
@@ -110,7 +113,7 @@ public class Backend {
                 Instant.parse(row.responseDeadline()), Instant.parse(row.resolutionDeadline()),
                 ack, res, IncidentState.fromName(row.status()));
 
-        live.put(id, incident);
+        live.put(row.id(), incident);
         return incident;
     }
 }

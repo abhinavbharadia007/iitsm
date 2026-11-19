@@ -1,5 +1,6 @@
 package api;
 
+import java.util.ArrayList;
 import java.util.List;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -14,16 +15,25 @@ import model.Impact;
 import model.Incident;
 import model.IncidentRequest;
 import model.Service;
+import model.Technician;
 import model.Urgency;
 import model.User;
 import repository.IncidentRow;
+import service.DuplicateDetector;
+import service.TechnicianRecommender;
 
 import exception.InvalidInputException;
 
 @RestController
 public class IncidentController {
 
+    public record TechnicianRec(String id, String name, int activeIncidents) {}
+    public record CheckDuplicatesRequest(String description) {}
+    public record DuplicateRec(String id, String title, String status) {}
+
     private final Backend backend = new Backend();
+    private final TechnicianRecommender recommender = new TechnicianRecommender();
+    private final DuplicateDetector detector = new DuplicateDetector(0.3);
 
     @GetMapping("/incidents")
     public List<IncidentRow> all(
@@ -38,6 +48,19 @@ public class IncidentController {
     @GetMapping("/incidents/{id}")
     public IncidentRow byId(@PathVariable String id) {
         return backend.incidents.findById(id);
+    }
+
+    @GetMapping("/incidents/{id}/recommendations")
+    public List<TechnicianRec> recommendations(@PathVariable String id) {
+        Incident inc = backend.live.get(id);
+        if (inc == null)
+            inc = backend.rehydrate(id);
+        if (inc == null)
+            throw new InvalidInputException("Incident not found: " + id);
+        List<Technician> ranked = recommender.recommend(inc, backend.team);
+        return ranked.stream()
+                .map(t -> new TechnicianRec(t.getId(), t.getName(), t.getActiveIncidents()))
+                .toList();
     }
 
     @PostMapping("/incidents/{id}/{action}")
@@ -74,5 +97,25 @@ public class IncidentController {
         Incident created = backend.incidentService.report(request, reporter);
         backend.live.put(created.getId(), created);
         return backend.incidents.findById(created.getId());
+    }
+
+    @PostMapping("/incidents/check-duplicates")
+    public List<DuplicateRec> checkDuplicates(@RequestBody CheckDuplicatesRequest body) {
+        if (body.description() == null || body.description().isBlank())
+            throw new InvalidInputException("Description is required");
+
+        List<IncidentRow> rows = backend.incidents.findAll();
+        List<Incident> all = new ArrayList<>();
+        for (IncidentRow row : rows) {
+            Incident inc = backend.live.get(row.id());
+            if (inc == null)
+                inc = backend.rehydrateFromRow(row);
+            all.add(inc);
+        }
+
+        List<Incident> matches = detector.findSimilar(body.description(), all);
+        return matches.stream()
+                .map(m -> new DuplicateRec(m.getId(), m.getTitle(), m.getStatus()))
+                .toList();
     }
 }
