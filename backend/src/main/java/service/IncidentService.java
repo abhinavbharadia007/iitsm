@@ -28,6 +28,7 @@ public class IncidentService {
         this.team = team;
         this.publisher = publisher;
         this.incidentRepository = incidentRepository;
+        this.counter = incidentRepository.maxIdNumber();
     }
 
     public Incident report(IncidentRequest request, User reporter) {

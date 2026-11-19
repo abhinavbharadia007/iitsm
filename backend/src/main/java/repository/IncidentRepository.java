@@ -49,6 +49,20 @@ public class IncidentRepository {
         }
     }
 
+        // Highest existing incident number, e.g. 7 if the top id is INC7. Returns 0 if the table is empty.
+    public int maxIdNumber() {
+        String sql = "SELECT MAX(CAST(SUBSTR(id, 4) AS INTEGER)) AS maxId FROM incidents";
+        try (Connection c = Database.connect();
+                PreparedStatement ps = c.prepareStatement(sql);
+                ResultSet rs = ps.executeQuery()) {
+            if (rs.next())
+                return rs.getInt("maxId");   // 0 when there are no rows
+        } catch (SQLException e) {
+            throw new RuntimeException("Could not read max incident id", e);
+        }
+        return 0;
+    }
+
     public IncidentRow findById(String id) {
         String sql = "SELECT * FROM incidents WHERE id = ?";
         try (Connection c = Database.connect();

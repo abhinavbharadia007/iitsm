@@ -59,14 +59,16 @@ public class IncidentController {
     }
 
     @PostMapping("/incidents")
-    public IncidentRow create(@RequestBody CreateIncidentRequest body) {
+    public IncidentRow create(@RequestBody CreateIncidentRequest body,
+                              java.security.Principal principal) {
         Service service = backend.services.findById(body.serviceId());
         Category category = backend.categories.findById(body.categoryId());
         IncidentRequest request = new IncidentRequest(
                 body.description(), body.title(), service, category,
                 Impact.valueOf(body.impact()), Urgency.valueOf(body.urgency()), body.affectedUsers());
 
-        User reporter = new Employee("EMP-1", "Asha", "asha@corp.com"); // auth will supply this later
+        String username = principal.getName();
+        User reporter = new Employee(username, username, username + "@iitsm.com");
         Incident created = backend.incidentService.report(request, reporter);
         backend.live.put(created.getId(), created);
         return backend.incidents.findById(created.getId());
