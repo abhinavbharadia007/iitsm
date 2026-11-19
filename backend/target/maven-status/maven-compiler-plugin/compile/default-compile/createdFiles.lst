@@ -26,6 +26,7 @@ model/BusinessCriticality.class
 api/JwtDemo.class
 model/Incident.class
 factory/IncidentFactory.class
+api/BcryptDemo.class
 model/Category.class
 observer/NotificationChannel.class
 api/Backend.class
