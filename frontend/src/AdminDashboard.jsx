@@ -1,59 +1,37 @@
 
 import { useState, useEffect } from 'react';
 
-
-// SLA resolution targets based on incident impact (in hours)
-const SLA_LIMITS = {
-  CRITICAL: 4,
-  HIGH: 8,
-  MEDIUM: 24,
-  LOW: 72
-};
+const API = 'http://localhost:8080';
 
 const COMPLETED_STATUSES = ['RESOLVED', 'VERIFIED', 'CLOSED'];
 
 function getSlaInfo(incident) {
-  const slaHours = SLA_LIMITS[incident.impact];
-
-  if (!slaHours || !incident.createdAt) {
+  if (!incident.resolutionDeadline) {
     return { label: 'Unavailable', className: 'unknown', remainingMs: null };
   }
 
-  const createdTime = new Date(incident.createdAt).getTime();
-
-  if (Number.isNaN(createdTime)) {
-    return { label: 'Unavailable', className: 'unknown', remainingMs: null };
-  }
-
-  const deadline = createdTime + slaHours * 60 * 60 * 1000;
+  const deadline = new Date(incident.resolutionDeadline).getTime();
   const isCompleted = COMPLETED_STATUSES.includes(incident.status);
 
-  // Older resolved incidents may not have a resolvedAt timestamp.
-  if (isCompleted && !incident.resolvedAt) {
-    return { label: 'Resolved (time unavailable)', className: 'resolved', remainingMs: null };
-  }
-
-  const endTime = isCompleted
-    ? new Date(incident.resolvedAt).getTime()
-    : Date.now();
-
-  if (Number.isNaN(endTime)) {
-    return { label: 'Unavailable', className: 'unknown', remainingMs: null };
-  }
-
-  const remainingMs = deadline - endTime;
-
   if (isCompleted) {
-    return remainingMs >= 0
+    if (!incident.resolvedAt) {
+      return { label: 'Resolved (time unavailable)', className: 'resolved', remainingMs: null };
+    }
+    const resolvedTime = new Date(incident.resolvedAt).getTime();
+    const remainingMs = deadline - resolvedTime;
+    return resolvedTime <= deadline
       ? { label: 'Resolved - SLA Met', className: 'met', remainingMs }
       : { label: 'Resolved - SLA Breached', className: 'breached', remainingMs };
   }
 
+  const remainingMs = deadline - Date.now();
   if (remainingMs < 0) {
     return { label: 'Breached', className: 'breached', remainingMs };
   }
 
-  if (remainingMs <= slaHours * 60 * 60 * 1000 * 0.25) {
+  const createdTime = new Date(incident.createdAt).getTime();
+  const totalWindow = deadline - createdTime;
+  if (totalWindow > 0 && remainingMs <= 0.25 * totalWindow) {
     return { label: 'Approaching Deadline', className: 'approaching', remainingMs };
   }
 
@@ -94,32 +72,26 @@ function AdminDashboard({ username, onLogout }) {
     return () => clearInterval(intervalId);
   }, []);
 
-  // Read incidents from localStorage
-  const [incidents, setIncidents] = useState(() => {
-    const savedIncidents = localStorage.getItem('employeeIncidents');
-    return savedIncidents ? JSON.parse(savedIncidents) : [];
-  });
+  const [incidents, setIncidents] = useState([]);
+  const [error, setError] = useState('');
 
-  // Save incidents
-  useEffect(() => {
-    localStorage.setItem(
-      'employeeIncidents',
-      JSON.stringify(incidents)
-    );
-  }, [incidents]);
-
-  // Assign technician
-  const assignTechnician = (incidentId, technicianUsername) => {
-    setIncidents(prevIncidents =>
-      prevIncidents.map(incident =>
-        incident.id === incidentId
-          ? { ...incident, assignedTechnician: technicianUsername }
-          : incident
-      )
-    );
-
-    setSelectedIncident(null);
+  const loadIncidents = async () => {
+    try {
+      const res = await fetch(`${API}/incidents`, {
+        headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` },
+      });
+      if (!res.ok) throw new Error('Failed to load incidents');
+      setIncidents(await res.json());
+      setError('');
+    } catch (err) {
+      setError('Could not load incidents. Is the backend running on :8080?');
+    }
   };
+
+  useEffect(() => {
+    loadIncidents();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // Search, filter and sort incidents
   const filteredIncidents = incidents
@@ -185,22 +157,11 @@ const averageResolutionMinutes = Math.floor(
       ? 0
       : Math.round((resolvedIncidents / totalIncidents) * 100);
 
-  // Priority statistics
-  const criticalIncidents = incidents.filter(
-    incident => incident.impact === 'CRITICAL'
-  ).length;
-
-  const highPriorityIncidents = incidents.filter(
-    incident => incident.impact === 'HIGH'
-  ).length;
-
-  const mediumPriorityIncidents = incidents.filter(
-    incident => incident.impact === 'MEDIUM'
-  ).length;
-
-  const lowPriorityIncidents = incidents.filter(
-    incident => incident.impact === 'LOW'
-  ).length;
+  // Priority statistics (backend P1–P4)
+  const p1Incidents = incidents.filter(i => i.priority === 'P1').length;
+  const p2Incidents = incidents.filter(i => i.priority === 'P2').length;
+  const p3Incidents = incidents.filter(i => i.priority === 'P3').length;
+  const p4Incidents = incidents.filter(i => i.priority === 'P4').length;
 
   // Status statistics
   const statusCounts = {
@@ -251,20 +212,20 @@ const averageResolutionMinutes = Math.floor(
       ? 0
       : Math.round((slaMetIncidents / completedSlaIncidents) * 100);
 
-  const criticalSlaBreaches = slaDetails.filter(
-    incident => incident.impact === 'CRITICAL' && incident.slaInfo.className === 'breached'
+  const p1SlaBreaches = slaDetails.filter(
+    incident => incident.priority === 'P1' && incident.slaInfo.className === 'breached'
   ).length;
 
-  const highSlaBreaches = slaDetails.filter(
-    incident => incident.impact === 'HIGH' && incident.slaInfo.className === 'breached'
+  const p2SlaBreaches = slaDetails.filter(
+    incident => incident.priority === 'P2' && incident.slaInfo.className === 'breached'
   ).length;
 
-  const mediumSlaBreaches = slaDetails.filter(
-    incident => incident.impact === 'MEDIUM' && incident.slaInfo.className === 'breached'
+  const p3SlaBreaches = slaDetails.filter(
+    incident => incident.priority === 'P3' && incident.slaInfo.className === 'breached'
   ).length;
 
-  const lowSlaBreaches = slaDetails.filter(
-    incident => incident.impact === 'LOW' && incident.slaInfo.className === 'breached'
+  const p4SlaBreaches = slaDetails.filter(
+    incident => incident.priority === 'P4' && incident.slaInfo.className === 'breached'
   ).length;
 
   // Status colors
@@ -293,7 +254,7 @@ const averageResolutionMinutes = Math.floor(
     {
       id: 3,
       username: 'meera',
-      role: 'ADMIN'
+      role: 'ADMINISTRATOR'
     }
   ];
 
@@ -304,7 +265,7 @@ const averageResolutionMinutes = Math.floor(
 
   const technicianPerformance = technicians.map(technician => {
     const technicianIncidents = incidents.filter(
-      incident => incident.assignedTechnician === technician.username
+      incident => incident.assignedTechnicianId === technician.username
     );
 
     const completed = technicianIncidents.filter(
@@ -377,6 +338,8 @@ const averageResolutionMinutes = Math.floor(
           <p>Welcome, {username}</p>
         </header>
 
+        {error && <p className="login-error" style={{ margin: '0 0 16px' }}>{error}</p>}
+
         {/* ADMIN DASHBOARD */}
         {activePage === 'dashboard' && (
           <>
@@ -413,8 +376,8 @@ const averageResolutionMinutes = Math.floor(
 </div>
 
               <div className="stat-card">
-                <h3>Critical Incidents</h3>
-                <h2>{criticalIncidents}</h2>
+                <h3>P1 Incidents</h3>
+                <h2>{p1Incidents}</h2>
               </div>
 
             </div>
@@ -426,23 +389,23 @@ const averageResolutionMinutes = Math.floor(
               <div className="stats-container">
 
                 <div className="stat-card">
-                  <h3>Critical Priority</h3>
-                  <h2>{criticalIncidents}</h2>
+                  <h3>P1</h3>
+                  <h2>{p1Incidents}</h2>
                 </div>
 
                 <div className="stat-card">
-                  <h3>High Priority</h3>
-                  <h2>{highPriorityIncidents}</h2>
+                  <h3>P2</h3>
+                  <h2>{p2Incidents}</h2>
                 </div>
 
                 <div className="stat-card">
-                  <h3>Medium Priority</h3>
-                  <h2>{mediumPriorityIncidents}</h2>
+                  <h3>P3</h3>
+                  <h2>{p3Incidents}</h2>
                 </div>
 
                 <div className="stat-card">
-                  <h3>Low Priority</h3>
-                  <h2>{lowPriorityIncidents}</h2>
+                  <h3>P4</h3>
+                  <h2>{p4Incidents}</h2>
                 </div>
 
               </div>
@@ -532,20 +495,20 @@ const averageResolutionMinutes = Math.floor(
               <h3 style={{ marginTop: '20px', marginBottom: '15px' }}>SLA Breaches by Priority</h3>
               <div className="stats-container">
                 <div className="stat-card">
-                  <h3>Critical Breaches</h3>
-                  <h2>{criticalSlaBreaches}</h2>
+                  <h3>P1 Breaches</h3>
+                  <h2>{p1SlaBreaches}</h2>
                 </div>
                 <div className="stat-card">
-                  <h3>High Breaches</h3>
-                  <h2>{highSlaBreaches}</h2>
+                  <h3>P2 Breaches</h3>
+                  <h2>{p2SlaBreaches}</h2>
                 </div>
                 <div className="stat-card">
-                  <h3>Medium Breaches</h3>
-                  <h2>{mediumSlaBreaches}</h2>
+                  <h3>P3 Breaches</h3>
+                  <h2>{p3SlaBreaches}</h2>
                 </div>
                 <div className="stat-card">
-                  <h3>Low Breaches</h3>
-                  <h2>{lowSlaBreaches}</h2>
+                  <h3>P4 Breaches</h3>
+                  <h2>{p4SlaBreaches}</h2>
                 </div>
               </div>
 
@@ -592,14 +555,12 @@ const averageResolutionMinutes = Math.floor(
         {/* SLA MONITORING */}
         {activePage === 'sla' && (
           <section className="incident-section">
-            <h2>SLA Time Limits</h2>
+            <h2>SLA Resolution Targets</h2>
             <div className="stats-container">
-              {Object.entries(SLA_LIMITS).map(([priority, hours]) => (
-                <div className="stat-card" key={priority}>
-                  <h3>{priority} Priority</h3>
-                  <h2>{hours} Hours</h2>
-                </div>
-              ))}
+              <div className="stat-card"><h3>P1</h3><h2>30 min</h2></div>
+              <div className="stat-card"><h3>P2</h3><h2>2 hrs</h2></div>
+              <div className="stat-card"><h3>P3</h3><h2>8 hrs</h2></div>
+              <div className="stat-card"><h3>P4</h3><h2>24 hrs</h2></div>
             </div>
 
             <h2>Incident SLA Status</h2>
@@ -616,14 +577,14 @@ const averageResolutionMinutes = Math.floor(
                   </p>
 
                   <p>
-                    <strong>Priority:</strong> {incident.impact}
+                    <strong>Priority:</strong> {incident.priority}
                   </p>
 
                   <p>
-                    <strong>SLA Target:</strong>{' '}
-                    {SLA_LIMITS[incident.impact]
-                      ? `${SLA_LIMITS[incident.impact]} hours`
-                      : 'Not defined'}
+                    <strong>Resolution Deadline:</strong>{' '}
+                    {incident.resolutionDeadline
+                      ? new Date(incident.resolutionDeadline).toLocaleString()
+                      : 'Not set'}
                   </p>
 
                   <p>
@@ -647,7 +608,7 @@ const averageResolutionMinutes = Math.floor(
 
                   <p>
                     <strong>Assigned Technician:</strong>{' '}
-                    {incident.assignedTechnician || 'Not assigned'}
+                    {incident.assignedTechnicianId || 'Not assigned'}
                   </p>
                 </div>
               ))
@@ -733,7 +694,7 @@ const averageResolutionMinutes = Math.floor(
                   </p>
 
                   <p>
-                    <strong>Category:</strong> {incident.category}
+                    <strong>Category:</strong> {incident.categoryId}
                   </p>
 
                   <p>
@@ -741,10 +702,14 @@ const averageResolutionMinutes = Math.floor(
                   </p>
 
                   <p>
-                    <strong>Impact: </strong>
-                    <span className={`priority-badge priority-${incident.impact.toLowerCase()}`}>
-                      {incident.impact}
+                    <strong>Priority: </strong>
+                    <span className={`priority-badge priority-${(incident.priority || '').toLowerCase()}`}>
+                      {incident.priority}
                     </span>
+                  </p>
+
+                  <p>
+                    <strong>Impact:</strong> {incident.impact}
                   </p>
 
                   <p>
@@ -766,33 +731,13 @@ const averageResolutionMinutes = Math.floor(
                   </p>
 
                   <p>
-                    <strong>Created:</strong> {incident.createdAt}
+                    <strong>Created:</strong> {new Date(incident.createdAt).toLocaleString()}
                   </p>
 
                   <p>
-                    <strong>Assigned Technician:</strong>
+                    <strong>Assigned Technician:</strong>{' '}
+                    {incident.assignedTechnicianId || 'Not assigned'}
                   </p>
-
-                  <select
-                    value={incident.assignedTechnician || ''}
-                    onChange={(e) =>
-                      assignTechnician(incident.id, e.target.value)
-                    }
-                    style={{ width: '180px', padding: '10px' }}
-                  >
-                    <option value="">Select Technician</option>
-
-                    {users
-                      .filter(user => user.role === 'TECHNICIAN')
-                      .map(technician => (
-                        <option
-                          key={technician.id}
-                          value={technician.username}
-                        >
-                          {technician.username}
-                        </option>
-                      ))}
-                  </select>
 
                   <button
                     onClick={() => setSelectedIncident(incident)}
@@ -818,13 +763,14 @@ const averageResolutionMinutes = Math.floor(
 
               <p><strong>Incident ID:</strong> {selectedIncident.id}</p>
               <p><strong>Description:</strong> {selectedIncident.description}</p>
-              <p><strong>Category:</strong> {selectedIncident.category}</p>
+              <p><strong>Category:</strong> {selectedIncident.categoryId}</p>
               <p><strong>Service ID:</strong> {selectedIncident.serviceId}</p>
+              <p><strong>Priority:</strong> {selectedIncident.priority}</p>
               <p><strong>Impact:</strong> {selectedIncident.impact}</p>
               <p><strong>Urgency:</strong> {selectedIncident.urgency}</p>
               <p><strong>Affected Users:</strong> {selectedIncident.affectedUsers}</p>
               <p><strong>Status:</strong> {selectedIncident.status}</p>
-              <p><strong>Created:</strong> {selectedIncident.createdAt}</p>
+              <p><strong>Created:</strong> {new Date(selectedIncident.createdAt).toLocaleString()}</p>
 
               <button onClick={() => setSelectedIncident(null)}>
                 Back to All Incidents

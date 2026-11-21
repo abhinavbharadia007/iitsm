@@ -7,7 +7,6 @@ import './App.css';
 const API = 'http://localhost:8080';
 
 function App() {
-  const [role, setRole] = useState('EMPLOYEE');
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [loggedInUser, setLoggedInUser] = useState(null);
@@ -43,7 +42,6 @@ function App() {
     setLoggedInUser(null);
     setUsername('');
     setPassword('');
-    setRole('EMPLOYEE');
     setError('');
   };
 
@@ -89,13 +87,6 @@ function App() {
           </div>
 
           <form onSubmit={handleLogin}>
-            <label>Login as</label>
-            <select value={role} onChange={(e) => setRole(e.target.value)}>
-              <option value="EMPLOYEE">Employee</option>
-              <option value="TECHNICIAN">Technician</option>
-              <option value="ADMINISTRATOR">Admin</option>
-            </select>
-
             <label>Username</label>
             <input
               type="text"
