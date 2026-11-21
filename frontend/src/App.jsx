@@ -9,7 +9,12 @@ const API = 'http://localhost:8080';
 function App() {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
-  const [loggedInUser, setLoggedInUser] = useState(null);
+  const [loggedInUser, setLoggedInUser] = useState(() => {
+    const token = localStorage.getItem('token');
+    const role = localStorage.getItem('role');
+    const username = localStorage.getItem('username');
+    return token && role && username ? { username, role } : null;
+  });
   const [error, setError] = useState('');
 
   const handleLogin = async (e) => {
