@@ -48,6 +48,10 @@ public abstract class IncidentState {
         throw notAllowed("close");
     }
 
+    public IncidentState reopen(Incident incident) {
+        throw notAllowed("reopen");
+    }
+
     protected InvalidTransitionException notAllowed(String action) {
         return new InvalidTransitionException(
                 "Cannot " + action + " an incident in status " + getName());

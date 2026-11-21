@@ -1,7 +1,10 @@
 package service;
 
+import java.util.ArrayList;
 import java.util.List;
 
+import exception.InvalidInputException;
+import exception.NoAvailableTechnicianException;
 import factory.IncidentFactory;
 import model.Incident;
 import model.IncidentRequest;
@@ -92,5 +95,32 @@ public class IncidentService {
         incident.close();
         publisher.publish(new IncidentEvent(incident.getId(), actorId, "CLOSE", from, incident.getStatus()));
         incidentRepository.save(incident);
+    }
+
+    public void reopen(Incident incident, String actorId) {
+        String from = incident.getStatus();
+        incident.reopen();
+        publisher.publish(new IncidentEvent(incident.getId(), actorId, "REOPEN", from, incident.getStatus()));
+        incidentRepository.save(incident);
+    }
+
+    public void reassign(Incident incident, String actorId) {
+        Technician current = incident.getAssignedTechnician();
+        if (current == null)
+            throw new InvalidInputException("Incident is not assigned yet");
+        current.completeOne();
+        List<Technician> candidates = new ArrayList<>(team);
+        candidates.remove(current);
+        try {
+            Technician newTech = assignmentStrategy.assign(incident, candidates);
+            newTech.assignOne();
+            incident.assignTo(newTech);
+            publisher.publish(new IncidentEvent(incident.getId(), actorId, "REASSIGN",
+                    incident.getStatus(), incident.getStatus()));
+            incidentRepository.save(incident);
+        } catch (NoAvailableTechnicianException e) {
+            current.assignOne();
+            throw e;
+        }
     }
 }

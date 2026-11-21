@@ -13,4 +13,9 @@ public class ResolvedState extends IncidentState
     {
         return new VerifiedState();
     }
+    @Override
+    public IncidentState reopen(Incident incident)
+    {
+        return new InProgressState();
+    }
 }

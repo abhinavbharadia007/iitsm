@@ -13,4 +13,9 @@ public IncidentState close(Incident incident)
     {
         return new ClosedState();
     }
+    @Override
+    public IncidentState reopen(Incident incident)
+    {
+        return new InProgressState();
+    }
 }

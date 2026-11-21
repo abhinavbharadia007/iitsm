@@ -186,6 +186,11 @@ public class Incident {
         resolvedAt = at;
     }
 
+    public void reopen() {
+        state = state.reopen(this);
+        this.resolvedAt = null;
+    }
+
     public boolean isResponseBreached(Instant now) {
         if (acknowledgedAt != null) {
             return acknowledgedAt.isAfter(responseDeadline);

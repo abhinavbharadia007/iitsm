@@ -778,7 +778,20 @@ const averageResolutionMinutes = Math.floor(
                       {ADMIN_NEXT[incident.status].action} → {ADMIN_NEXT[incident.status].to}
                     </button>
                   ) : (
-                    <p style={{ color: '#64748b', fontStyle: 'italic' }}>{ADMIN_NOTE[incident.status]}</p>
+                    <>
+                      <p style={{ color: '#64748b', fontStyle: 'italic' }}>{ADMIN_NOTE[incident.status]}</p>
+                      {['ASSIGNED', 'ACKNOWLEDGED', 'IN_PROGRESS'].includes(incident.status) && (
+                        <button onClick={() => advance(incident.id, 'reassign')} style={{ background: '#7c3aed' }}>
+                          reassign technician
+                        </button>
+                      )}
+                    </>
+                  )}
+
+                  {(incident.status === 'RESOLVED' || incident.status === 'VERIFIED') && (
+                    <button onClick={() => advance(incident.id, 'reopen')} style={{ background: '#d97706' }}>
+                      reopen → IN_PROGRESS
+                    </button>
                   )}
 
                   <button

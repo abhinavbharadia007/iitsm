@@ -78,6 +78,8 @@ public class IncidentController {
             case "resolve" -> backend.incidentService.resolve(inc, "tech-1");
             case "verify" -> backend.incidentService.verify(inc, "emp-1");
             case "close" -> backend.incidentService.close(inc, "admin-1");
+            case "reopen" -> backend.incidentService.reopen(inc, "admin-1");
+            case "reassign" -> backend.incidentService.reassign(inc, "admin-1");
             default -> throw new InvalidInputException("Unknown action: " + action);
         }
         return backend.incidents.findById(id);
