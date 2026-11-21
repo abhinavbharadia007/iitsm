@@ -28,13 +28,16 @@ model/BusinessCriticality.class
 model/Incident.class
 api/JwtAuthFilter.class
 factory/IncidentFactory.class
+api/IncidentController$CheckDuplicatesRequest.class
 model/Category.class
 observer/NotificationChannel.class
+api/IncidentController$DuplicateRec.class
 api/Backend.class
 api/AuthService$Account.class
 api/AuthService.class
 strategy/LoadBasedAssignmentStrategy.class
 observer/NotificationObserver.class
+observer/ExternalEmailClient.class
 exception/NoAvailableTechnicianException.class
 db/Database.class
 state/NewState.class
@@ -50,7 +53,7 @@ repository/ReportRepository$Overview.class
 service/DuplicateDetector.class
 repository/DbAuditObserver.class
 state/AssignedState.class
-api/CorsConfig.class
+api/IncidentController$TechnicianRec.class
 state/AcknowledgedState.class
 exception/InvalidInputException.class
 api/ApiExceptionHandler.class
@@ -58,6 +61,7 @@ repository/IncidentRow.class
 model/Role.class
 service/TechnicianRecommender.class
 state/ResolvedState.class
+observer/EmailNotificationChannel.class
 model/Technician.class
 strategy/PriorityStrategy.class
 repository/AuditRepository.class

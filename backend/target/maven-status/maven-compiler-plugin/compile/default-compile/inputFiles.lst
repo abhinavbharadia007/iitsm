@@ -3,7 +3,6 @@
 /Users/abhinavbharadia/project/iitsm/backend/src/main/java/api/Application.java
 /Users/abhinavbharadia/project/iitsm/backend/src/main/java/api/AuthService.java
 /Users/abhinavbharadia/project/iitsm/backend/src/main/java/api/Backend.java
-/Users/abhinavbharadia/project/iitsm/backend/src/main/java/api/CorsConfig.java
 /Users/abhinavbharadia/project/iitsm/backend/src/main/java/api/CreateIncidentRequest.java
 /Users/abhinavbharadia/project/iitsm/backend/src/main/java/api/IncidentController.java
 /Users/abhinavbharadia/project/iitsm/backend/src/main/java/api/JwtAuthFilter.java
@@ -34,6 +33,8 @@
 /Users/abhinavbharadia/project/iitsm/backend/src/main/java/observer/AuditObserver.java
 /Users/abhinavbharadia/project/iitsm/backend/src/main/java/observer/AuditRecord.java
 /Users/abhinavbharadia/project/iitsm/backend/src/main/java/observer/ConsoleNotificationChannel.java
+/Users/abhinavbharadia/project/iitsm/backend/src/main/java/observer/EmailNotificationChannel.java
+/Users/abhinavbharadia/project/iitsm/backend/src/main/java/observer/ExternalEmailClient.java
 /Users/abhinavbharadia/project/iitsm/backend/src/main/java/observer/InAppNotificationChannel.java
 /Users/abhinavbharadia/project/iitsm/backend/src/main/java/observer/IncidentEvent.java
 /Users/abhinavbharadia/project/iitsm/backend/src/main/java/observer/IncidentEventPublisher.java

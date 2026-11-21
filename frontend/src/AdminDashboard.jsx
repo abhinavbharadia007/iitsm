@@ -60,6 +60,7 @@ function AdminDashboard({ username, onLogout }) {
   const [statusFilter, setStatusFilter] = useState('ALL');
   const [selectedIncident, setSelectedIncident] = useState(null);
   const [impactFilter, setImpactFilter] = useState('ALL');
+  const [priorityFilter, setPriorityFilter] = useState('ALL');
   const [sortOrder, setSortOrder] = useState('NEWEST');
   const [, setSlaClock] = useState(Date.now());
 
@@ -137,7 +138,10 @@ function AdminDashboard({ username, onLogout }) {
       const matchesImpact =
         impactFilter === 'ALL' || incident.impact === impactFilter;
 
-      return matchesSearch && matchesStatus && matchesImpact;
+      const matchesPriority =
+        priorityFilter === 'ALL' || incident.priority === priorityFilter;
+
+      return matchesSearch && matchesStatus && matchesImpact && matchesPriority;
     })
     .sort((a, b) => {
       const dateA = new Date(a.createdAt);
@@ -419,25 +423,12 @@ const averageResolutionMinutes = Math.floor(
 
               <div className="stats-container">
 
-                <div className="stat-card">
-                  <h3>P1</h3>
-                  <h2>{p1Incidents}</h2>
-                </div>
-
-                <div className="stat-card">
-                  <h3>P2</h3>
-                  <h2>{p2Incidents}</h2>
-                </div>
-
-                <div className="stat-card">
-                  <h3>P3</h3>
-                  <h2>{p3Incidents}</h2>
-                </div>
-
-                <div className="stat-card">
-                  <h3>P4</h3>
-                  <h2>{p4Incidents}</h2>
-                </div>
+                {[['P1', p1Incidents], ['P2', p2Incidents], ['P3', p3Incidents], ['P4', p4Incidents]].map(([p, count]) => (
+                  <div className="stat-card" key={p} style={{ cursor: 'pointer' }} onClick={() => { setPriorityFilter(p); setStatusFilter('ALL'); setImpactFilter('ALL'); setSearchTerm(''); setActivePage('incidents'); }}>
+                    <h3>{p}</h3>
+                    <h2>{count}</h2>
+                  </div>
+                ))}
 
               </div>
             </section>
@@ -449,7 +440,7 @@ const averageResolutionMinutes = Math.floor(
               <div className="stats-container">
 
                 {Object.entries(statusCounts).map(([status, count]) => (
-                  <div className="stat-card" key={status}>
+                  <div className="stat-card" key={status} style={{ cursor: 'pointer' }} onClick={() => { setStatusFilter(status); setPriorityFilter('ALL'); setImpactFilter('ALL'); setSearchTerm(''); setActivePage('incidents'); }}>
                     <h3>{status.replace('_', ' ')}</h3>
                     <h2>{count}</h2>
                   </div>
@@ -689,11 +680,23 @@ const averageResolutionMinutes = Math.floor(
                 onChange={(e) => setImpactFilter(e.target.value)}
                 style={{ padding: '10px' }}
               >
-                <option value="ALL">All Priorities</option>
+                <option value="ALL">All Impact</option>
                 <option value="CRITICAL">CRITICAL</option>
                 <option value="HIGH">HIGH</option>
                 <option value="MEDIUM">MEDIUM</option>
                 <option value="LOW">LOW</option>
+              </select>
+
+              <select
+                value={priorityFilter}
+                onChange={(e) => setPriorityFilter(e.target.value)}
+                style={{ padding: '10px' }}
+              >
+                <option value="ALL">All Priorities</option>
+                <option value="P1">P1</option>
+                <option value="P2">P2</option>
+                <option value="P3">P3</option>
+                <option value="P4">P4</option>
               </select>
 
               <select
