@@ -14,7 +14,7 @@ public class Incident {
     private final Impact impact;
     private final Urgency urgency;
     private final int affectedUsers;
-    private final Category category;
+    private Category category;
     private final User reporter;
     private Technician assignedTechnician;
     private final Priority priority;
@@ -189,6 +189,10 @@ public class Incident {
     public void reopen() {
         state = state.reopen(this);
         this.resolvedAt = null;
+    }
+
+    public void reclassify(Category newCategory) {
+        this.category = newCategory;
     }
 
     public boolean isResponseBreached(Instant now) {

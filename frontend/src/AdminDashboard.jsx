@@ -63,6 +63,7 @@ function AdminDashboard({ username, onLogout }) {
   const [priorityFilter, setPriorityFilter] = useState('ALL');
   const [sortOrder, setSortOrder] = useState('NEWEST');
   const [, setSlaClock] = useState(Date.now());
+  const [reclassifyCategory, setReclassifyCategory] = useState({});
 
   // Refresh SLA countdowns every minute
   useEffect(() => {
@@ -118,6 +119,25 @@ function AdminDashboard({ username, onLogout }) {
       if (!res.ok) {
         const msg = await res.json().catch(() => ({}));
         throw new Error(msg.error || 'Transition failed');
+      }
+      await loadIncidents();
+    } catch (err) {
+      setError(err.message);
+    }
+  };
+
+  const reclassify = async (id) => {
+    const catId = reclassifyCategory[id];
+    if (!catId) return;
+    setError('');
+    try {
+      const res = await fetch(`${API}/incidents/${id}/reclassify?categoryId=${catId}`, {
+        method: 'POST',
+        headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` },
+      });
+      if (!res.ok) {
+        const msg = await res.json().catch(() => ({}));
+        throw new Error(msg.error || 'Reclassify failed');
       }
       await loadIncidents();
     } catch (err) {
@@ -730,6 +750,24 @@ const averageResolutionMinutes = Math.floor(
                   <p>
                     <strong>Category:</strong> {incident.categoryId}
                   </p>
+
+                  <div style={{ display: 'flex', gap: '8px', alignItems: 'center', margin: '6px 0' }}>
+                    <select
+                      value={reclassifyCategory[incident.id] || ''}
+                      onChange={(e) => setReclassifyCategory(prev => ({ ...prev, [incident.id]: e.target.value }))}
+                      style={{ padding: '6px' }}
+                    >
+                      <option value="">Change category…</option>
+                      {['NET', 'HW', 'SW', 'ACC'].filter(c => c !== incident.categoryId).map(c => (
+                        <option key={c} value={c}>{c}</option>
+                      ))}
+                    </select>
+                    {reclassifyCategory[incident.id] && (
+                      <button onClick={() => reclassify(incident.id)} style={{ background: '#0891b2', padding: '6px 12px' }}>
+                        reclassify
+                      </button>
+                    )}
+                  </div>
 
                   <p>
                     <strong>Service ID:</strong> {incident.serviceId}

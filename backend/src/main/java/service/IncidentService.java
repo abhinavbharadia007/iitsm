@@ -6,6 +6,7 @@ import java.util.List;
 import exception.InvalidInputException;
 import exception.NoAvailableTechnicianException;
 import factory.IncidentFactory;
+import model.Category;
 import model.Incident;
 import model.IncidentRequest;
 import model.Technician;
@@ -122,5 +123,12 @@ public class IncidentService {
             current.assignOne();
             throw e;
         }
+    }
+
+    public void reclassify(Incident incident, Category newCategory, String actorId) {
+        incident.reclassify(newCategory);
+        publisher.publish(new IncidentEvent(incident.getId(), actorId, "RECLASSIFY",
+                incident.getStatus(), incident.getStatus()));
+        incidentRepository.save(incident);
     }
 }

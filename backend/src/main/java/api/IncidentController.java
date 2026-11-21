@@ -11,6 +11,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 
 import model.Category;
 import model.Employee;
+
 import model.Impact;
 import model.Incident;
 import model.IncidentRequest;
@@ -82,6 +83,16 @@ public class IncidentController {
             case "reassign" -> backend.incidentService.reassign(inc, "admin-1");
             default -> throw new InvalidInputException("Unknown action: " + action);
         }
+        return backend.incidents.findById(id);
+    }
+
+    @PostMapping("/incidents/{id}/reclassify")
+    public IncidentRow reclassify(@PathVariable String id, @RequestParam String categoryId) {
+        Incident inc = backend.live.get(id);
+        if (inc == null) inc = backend.rehydrate(id);
+        if (inc == null) throw new InvalidInputException("Incident not found: " + id);
+        Category cat = backend.categories.findById(categoryId);
+        backend.incidentService.reclassify(inc, cat, "admin-1");
         return backend.incidents.findById(id);
     }
 
