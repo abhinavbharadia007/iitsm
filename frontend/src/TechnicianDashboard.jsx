@@ -5,16 +5,19 @@ const API = 'http://localhost:8080';
 // Full lifecycle for the progress tracker
 const STATUS_STEPS = ['NEW', 'CLASSIFIED', 'ASSIGNED', 'ACKNOWLEDGED', 'IN_PROGRESS', 'RESOLVED', 'VERIFIED', 'CLOSED'];
 
-// Current status -> the backend transition action that advances it, and the resulting status
-const NEXT = {
-  NEW: { action: 'classify', to: 'CLASSIFIED' },
-  CLASSIFIED: { action: 'assign', to: 'ASSIGNED' },
+// Technician-only transitions
+const TECH_NEXT = {
   ASSIGNED: { action: 'acknowledge', to: 'ACKNOWLEDGED' },
   ACKNOWLEDGED: { action: 'start', to: 'IN_PROGRESS' },
   IN_PROGRESS: { action: 'resolve', to: 'RESOLVED' },
-  RESOLVED: { action: 'verify', to: 'VERIFIED' },
-  VERIFIED: { action: 'close', to: 'CLOSED' },
-  CLOSED: null,
+};
+
+const STATUS_NOTE = {
+  NEW: 'Awaiting admin assignment',
+  CLASSIFIED: 'Awaiting admin assignment',
+  RESOLVED: 'Awaiting admin verification',
+  VERIFIED: 'Awaiting admin closure',
+  CLOSED: 'Closed',
 };
 
 function TechnicianDashboard({ username, onLogout }) {
@@ -122,7 +125,8 @@ function TechnicianDashboard({ username, onLogout }) {
               </div>
             ) : (
               incidents.map((incident) => {
-                const next = NEXT[incident.status];
+                const next = TECH_NEXT[incident.status];
+                const note = STATUS_NOTE[incident.status];
                 const currentIndex = STATUS_STEPS.indexOf(incident.status);
                 return (
                   <div className="incident-item" key={incident.id}>
@@ -154,7 +158,7 @@ function TechnicianDashboard({ username, onLogout }) {
                         {next.action} → {next.to}
                       </button>
                     ) : (
-                      <p>Incident lifecycle completed.</p>
+                      <p style={{ color: '#64748b', fontStyle: 'italic' }}>{note}</p>
                     )}
                   </div>
                 );

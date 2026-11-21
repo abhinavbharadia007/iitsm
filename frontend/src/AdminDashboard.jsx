@@ -93,6 +93,37 @@ function AdminDashboard({ username, onLogout }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  const ADMIN_NEXT = {
+    NEW: { action: 'classify', to: 'CLASSIFIED' },
+    CLASSIFIED: { action: 'assign', to: 'ASSIGNED' },
+    RESOLVED: { action: 'verify', to: 'VERIFIED' },
+    VERIFIED: { action: 'close', to: 'CLOSED' },
+  };
+
+  const ADMIN_NOTE = {
+    ASSIGNED: 'With technician',
+    ACKNOWLEDGED: 'With technician',
+    IN_PROGRESS: 'With technician',
+    CLOSED: 'Closed',
+  };
+
+  const advance = async (id, action) => {
+    setError('');
+    try {
+      const res = await fetch(`${API}/incidents/${id}/${action}`, {
+        method: 'POST',
+        headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` },
+      });
+      if (!res.ok) {
+        const msg = await res.json().catch(() => ({}));
+        throw new Error(msg.error || 'Transition failed');
+      }
+      await loadIncidents();
+    } catch (err) {
+      setError(err.message);
+    }
+  };
+
   // Search, filter and sort incidents
   const filteredIncidents = incidents
     .filter(incident => {
@@ -739,6 +770,14 @@ const averageResolutionMinutes = Math.floor(
                     {incident.assignedTechnicianId || 'Not assigned'}
                   </p>
 
+                  {ADMIN_NEXT[incident.status] ? (
+                    <button onClick={() => advance(incident.id, ADMIN_NEXT[incident.status].action)}>
+                      {ADMIN_NEXT[incident.status].action} → {ADMIN_NEXT[incident.status].to}
+                    </button>
+                  ) : (
+                    <p style={{ color: '#64748b', fontStyle: 'italic' }}>{ADMIN_NOTE[incident.status]}</p>
+                  )}
+
                   <button
                     onClick={() => setSelectedIncident(incident)}
                   >
@@ -752,15 +791,19 @@ const averageResolutionMinutes = Math.floor(
           </section>
         )}
 
-        {/* Selected Incident Details */}
         {selectedIncident && (
-          <section className="incident-section">
-            <h2>Incident Details</h2>
-
-            <div className="incident-card">
-
-              <h3>{selectedIncident.title}</h3>
-
+          <div
+            onClick={() => setSelectedIncident(null)}
+            style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000, padding: '20px' }}
+          >
+            <div
+              onClick={(e) => e.stopPropagation()}
+              style={{ background: '#fff', color: '#1e293b', borderRadius: '12px', padding: '24px', maxWidth: '520px', width: '100%', maxHeight: '85vh', overflowY: 'auto', boxShadow: '0 10px 40px rgba(0,0,0,0.3)' }}
+            >
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
+                <h2 style={{ margin: 0 }}>{selectedIncident.title}</h2>
+                <button onClick={() => setSelectedIncident(null)} style={{ fontSize: '22px', border: 'none', background: 'none', cursor: 'pointer', lineHeight: 1 }}>×</button>
+              </div>
               <p><strong>Incident ID:</strong> {selectedIncident.id}</p>
               <p><strong>Description:</strong> {selectedIncident.description}</p>
               <p><strong>Category:</strong> {selectedIncident.categoryId}</p>
@@ -770,14 +813,10 @@ const averageResolutionMinutes = Math.floor(
               <p><strong>Urgency:</strong> {selectedIncident.urgency}</p>
               <p><strong>Affected Users:</strong> {selectedIncident.affectedUsers}</p>
               <p><strong>Status:</strong> {selectedIncident.status}</p>
+              <p><strong>Assigned:</strong> {selectedIncident.assignedTechnicianId || 'Not assigned'}</p>
               <p><strong>Created:</strong> {new Date(selectedIncident.createdAt).toLocaleString()}</p>
-
-              <button onClick={() => setSelectedIncident(null)}>
-                Back to All Incidents
-              </button>
-
             </div>
-          </section>
+          </div>
         )}
 
         {/* USERS MANAGEMENT */}
