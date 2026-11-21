@@ -45,8 +45,28 @@ function EmployeeDashboard({ username, onLogout }) {
     urgency: 'MEDIUM',
     affectedUsers: 1,
   });
+  const [suggesting, setSuggesting] = useState(false);
 
   const handleChange = (e) => setForm({ ...form, [e.target.name]: e.target.value });
+
+  const suggestCategory = async () => {
+    if (!form.description.trim()) return;
+    setSuggesting(true);
+    try {
+      const res = await fetch(`${API}/ai/classify`, {
+        method: 'POST',
+        headers: authHeaders,
+        body: JSON.stringify({ description: form.description }),
+      });
+      if (!res.ok) throw new Error('AI suggestion failed');
+      const data = await res.json();
+      setForm((prev) => ({ ...prev, category: data.category }));
+    } catch (err) {
+      setError('Could not get AI suggestion. Try selecting manually.');
+    } finally {
+      setSuggesting(false);
+    }
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -150,12 +170,22 @@ function EmployeeDashboard({ username, onLogout }) {
               <textarea name="description" value={form.description} onChange={handleChange} placeholder="Explain your IT problem..." required />
 
               <label>Category</label>
-              <select name="category" value={form.category} onChange={handleChange}>
-                <option value="HW">Hardware</option>
-                <option value="SW">Software</option>
-                <option value="NET">Network</option>
-                <option value="ACC">Access</option>
-              </select>
+              <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+                <select name="category" value={form.category} onChange={handleChange} style={{ flex: 1 }}>
+                  <option value="HW">Hardware</option>
+                  <option value="SW">Software</option>
+                  <option value="NET">Network</option>
+                  <option value="ACC">Access</option>
+                </select>
+                <button
+                  type="button"
+                  onClick={suggestCategory}
+                  disabled={suggesting || !form.description.trim()}
+                  style={{ whiteSpace: 'nowrap' }}
+                >
+                  {suggesting ? 'Suggesting...' : 'AI Suggest'}
+                </button>
+              </div>
 
               <label>Service ID</label>
               <select name="serviceId" value={form.serviceId} onChange={handleChange} required>

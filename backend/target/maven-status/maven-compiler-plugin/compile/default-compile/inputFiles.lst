@@ -1,4 +1,7 @@
 /Users/abhinavbharadia/project/iitsm/backend/src/main/java/Main.java
+/Users/abhinavbharadia/project/iitsm/backend/src/main/java/ai/AiTriageService.java
+/Users/abhinavbharadia/project/iitsm/backend/src/main/java/ai/GeminiClient.java
+/Users/abhinavbharadia/project/iitsm/backend/src/main/java/api/AiController.java
 /Users/abhinavbharadia/project/iitsm/backend/src/main/java/api/ApiExceptionHandler.java
 /Users/abhinavbharadia/project/iitsm/backend/src/main/java/api/Application.java
 /Users/abhinavbharadia/project/iitsm/backend/src/main/java/api/AuthService.java
