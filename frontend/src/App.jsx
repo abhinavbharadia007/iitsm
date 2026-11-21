@@ -1,9 +1,10 @@
-
 import AdminDashboard from './AdminDashboard';
 import TechnicianDashboard from './TechnicianDashboard';
 import EmployeeDashboard from './EmployeeDashboard';
 import { useState } from 'react';
 import './App.css';
+
+const API = 'http://localhost:8080';
 
 function App() {
   const [role, setRole] = useState('EMPLOYEE');
@@ -12,34 +13,33 @@ function App() {
   const [loggedInUser, setLoggedInUser] = useState(null);
   const [error, setError] = useState('');
 
-  const demoAccounts = {
-    asha: { password: 'demo123', role: 'EMPLOYEE' },
-    ravi: { password: 'demo123', role: 'TECHNICIAN' },
-    meera: { password: 'demo123', role: 'ADMINISTRATOR' }
-  };
-
-  const handleLogin = (e) => {
+  const handleLogin = async (e) => {
     e.preventDefault();
-
-    const account = demoAccounts[username.trim().toLowerCase()];
-
-    if (
-      account &&
-      account.password === password &&
-      account.role === role
-    ) {
-      setLoggedInUser({
-        username: username.trim(),
-        role: account.role
+    setError('');
+    try {
+      const res = await fetch(`${API}/login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username: username.trim(), password }),
       });
-
-      setError('');
-    } else {
-      setError('Invalid username, password or role!');
+      if (!res.ok) {
+        setError('Invalid username or password!');
+        return;
+      }
+      const data = await res.json();           // { token, username, role }
+      localStorage.setItem('token', data.token);
+      localStorage.setItem('role', data.role);
+      localStorage.setItem('username', data.username);
+      setLoggedInUser({ username: data.username, role: data.role });
+    } catch (err) {
+      setError('Could not reach the server. Is the backend running on :8080?');
     }
   };
 
   const handleLogout = () => {
+    localStorage.removeItem('token');
+    localStorage.removeItem('role');
+    localStorage.removeItem('username');
     setLoggedInUser(null);
     setUsername('');
     setPassword('');
@@ -48,30 +48,13 @@ function App() {
   };
 
   if (loggedInUser?.role === 'EMPLOYEE') {
-    return (
-      <EmployeeDashboard
-        username={loggedInUser.username}
-        onLogout={handleLogout}
-      />
-    );
+    return <EmployeeDashboard username={loggedInUser.username} onLogout={handleLogout} />;
   }
-
   if (loggedInUser?.role === 'TECHNICIAN') {
-    return (
-      <TechnicianDashboard
-        username={loggedInUser.username}
-        onLogout={handleLogout}
-      />
-    );
+    return <TechnicianDashboard username={loggedInUser.username} onLogout={handleLogout} />;
   }
-
   if (loggedInUser?.role === 'ADMINISTRATOR') {
-    return (
-      <AdminDashboard
-        username={loggedInUser.username}
-        onLogout={handleLogout}
-      />
-    );
+    return <AdminDashboard username={loggedInUser.username} onLogout={handleLogout} />;
   }
 
   return (
@@ -81,31 +64,16 @@ function App() {
           <span className="logo-icon">I</span>
           <span>I-ITSM</span>
         </div>
-
-        <span className="nav-text">
-          Smart Incident Management
-        </span>
+        <span className="nav-text">Smart Incident Management</span>
       </nav>
 
       <main className="login-layout">
         <section className="welcome-section">
-          <p className="tagline">
-            INTELLIGENT IT SUPPORT
-          </p>
-
-          <h1>
-            IT issues?
-            <br />
-            We've got you
-            <br />
-            <span>covered.</span>
-          </h1>
-
+          <p className="tagline">INTELLIGENT IT SUPPORT</p>
+          <h1>IT issues?<br />We've got you<br /><span>covered.</span></h1>
           <p className="welcome-description">
-            Report, track and resolve IT incidents through
-            one intelligent platform.
+            Report, track and resolve IT incidents through one intelligent platform.
           </p>
-
           <div className="feature-list">
             <p>✓ Easy incident reporting</p>
             <p>✓ Real-time incident tracking</p>
@@ -115,31 +83,20 @@ function App() {
 
         <section className="login-card">
           <div className="card-heading">
-            <span className="welcome-label">
-              WELCOME BACK
-            </span>
-
+            <span className="welcome-label">WELCOME BACK</span>
             <h2>Sign in to I-ITSM</h2>
-
-            <p>
-              Enter your details to access your account.
-            </p>
+            <p>Enter your details to access your account.</p>
           </div>
 
           <form onSubmit={handleLogin}>
             <label>Login as</label>
-
-            <select
-              value={role}
-              onChange={(e) => setRole(e.target.value)}
-            >
+            <select value={role} onChange={(e) => setRole(e.target.value)}>
               <option value="EMPLOYEE">Employee</option>
               <option value="TECHNICIAN">Technician</option>
               <option value="ADMINISTRATOR">Admin</option>
             </select>
 
             <label>Username</label>
-
             <input
               type="text"
               placeholder="Enter your username"
@@ -149,7 +106,6 @@ function App() {
             />
 
             <label>Password</label>
-
             <input
               type="password"
               placeholder="Enter your password"
@@ -158,26 +114,16 @@ function App() {
               required
             />
 
-            {error && (
-              <p className="login-error">
-                {error}
-              </p>
-            )}
+            {error && <p className="login-error">{error}</p>}
 
-            <button type="submit">
-              Sign In →
-            </button>
+            <button type="submit">Sign In →</button>
           </form>
 
-          <p className="login-footer">
-            Intelligent IT Service Management System
-          </p>
+          <p className="login-footer">Intelligent IT Service Management System</p>
         </section>
       </main>
 
-      <footer>
-        © 2026 I-ITSM. Intelligent support, simplified.
-      </footer>
+      <footer>© 2026 I-ITSM. Intelligent support, simplified.</footer>
     </div>
   );
 }
