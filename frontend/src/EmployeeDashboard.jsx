@@ -18,10 +18,22 @@ function EmployeeDashboard({ username, onLogout }) {
 
   const [selectedIncident, setSelectedIncident] = useState(null);
 
+  // Category IDs are stored; category names are displayed.
+  const categoryLabels = {
+    HW: 'Hardware',
+    SW: 'Software',
+    NET: 'Network',
+    ACC: 'Access'
+  };
+
+  const getCategoryName = (category) => {
+    return categoryLabels[category] || category;
+  };
+
   const [form, setForm] = useState({
     title: '',
     description: '',
-    category: 'Hardware',
+    category: 'HW',
     serviceId: '',
     impact: 'MEDIUM',
     urgency: 'MEDIUM',
@@ -50,7 +62,7 @@ function EmployeeDashboard({ username, onLogout }) {
     setForm({
       title: '',
       description: '',
-      category: 'Hardware',
+      category: 'HW',
       serviceId: '',
       impact: 'MEDIUM',
       urgency: 'MEDIUM',
@@ -66,37 +78,37 @@ function EmployeeDashboard({ username, onLogout }) {
     setActivePage('details');
   };
 
-const statusSteps = [
-  'CLASSIFIED',
-  'ASSIGNED',
-  'ACKNOWLEDGED',
-  'IN_PROGRESS',
-  'RESOLVED',
-  'VERIFIED',
-  'CLOSED'
-];
+  const statusSteps = [
+    'CLASSIFIED',
+    'ASSIGNED',
+    'ACKNOWLEDGED',
+    'IN_PROGRESS',
+    'RESOLVED',
+    'VERIFIED',
+    'CLOSED'
+  ];
 
-const getStatusClass = (status) => {
-  return `status-${status.toLowerCase().replace('_', '-')}`;
-};
+  const getStatusClass = (status) => {
+    return `status-${status.toLowerCase().replace('_', '-')}`;
+  };
 
-const getPriority = (incident) => {
-  if (
-    incident.impact === 'HIGH' &&
-    incident.urgency === 'HIGH'
-  ) {
-    return 'HIGH';
-  }
+  const getPriority = (incident) => {
+    if (
+      incident.impact === 'HIGH' &&
+      incident.urgency === 'HIGH'
+    ) {
+      return 'HIGH';
+    }
 
-  if (
-    incident.impact === 'LOW' ||
-    incident.urgency === 'LOW'
-  ) {
-    return 'LOW';
-  }
+    if (
+      incident.impact === 'LOW' ||
+      incident.urgency === 'LOW'
+    ) {
+      return 'LOW';
+    }
 
-  return 'MEDIUM';
-};
+    return 'MEDIUM';
+  };
 
   return (
     <div className="employee-dashboard">
@@ -207,21 +219,26 @@ const getPriority = (incident) => {
                 value={form.category}
                 onChange={handleChange}
               >
-                <option>Hardware</option>
-                <option>Software</option>
-                <option>Network</option>
-                <option>Access</option>
-                <option>Other</option>
+                <option value="HW">Hardware</option>
+                <option value="SW">Software</option>
+                <option value="NET">Network</option>
+                <option value="ACC">Access</option>
               </select>
 
               <label>Service ID</label>
-              <input
-                name="serviceId"
-                value={form.serviceId}
-                onChange={handleChange}
-                placeholder="Example: SVC-12"
-                required
-              />
+              <select
+  name="serviceId"
+  value={form.serviceId}
+  onChange={handleChange}
+  required
+>
+  <option value="">Select a Service</option>
+  {Array.from({ length: 12 }, (_, index) => (
+    <option key={index + 1} value={`SVC-${index + 1}`}>
+      SVC-{index + 1}
+    </option>
+  ))}
+</select>
 
               <label>Impact</label>
               <select
@@ -232,6 +249,7 @@ const getPriority = (incident) => {
                 <option value="LOW">Low</option>
                 <option value="MEDIUM">Medium</option>
                 <option value="HIGH">High</option>
+                <option value="CRITICAL">Critical</option>
               </select>
 
               <label>Urgency</label>
@@ -243,6 +261,7 @@ const getPriority = (incident) => {
                 <option value="LOW">Low</option>
                 <option value="MEDIUM">Medium</option>
                 <option value="HIGH">High</option>
+                <option value="CRITICAL">Critical</option>
               </select>
 
               <label>Number of affected users</label>
@@ -277,15 +296,16 @@ const getPriority = (incident) => {
               incidents.map((incident) => (
                 <div className="incident-item" key={incident.id}>
                   <h3>{incident.title}</h3>
+
                   <p>
-  <strong>Priority: </strong>
-  <span className={`priority-badge priority-${getPriority(incident).toLowerCase()}`}>
-    {getPriority(incident)}
-  </span>
-</p>
+                    <strong>Priority: </strong>
+                    <span className={`priority-badge priority-${getPriority(incident).toLowerCase()}`}>
+                      {getPriority(incident)}
+                    </span>
+                  </p>
 
                   <p><strong>ID:</strong> {incident.id}</p>
-                  <p><strong>Category:</strong> {incident.category}</p>
+                  <p><strong>Category:</strong> {getCategoryName(incident.category)}</p>
                   <p><strong>Service ID:</strong> {incident.serviceId}</p>
                   <p><strong>Impact:</strong> {incident.impact}</p>
                   <p><strong>Urgency:</strong> {incident.urgency}</p>
@@ -308,39 +328,41 @@ const getPriority = (incident) => {
 
             <p><strong>Incident ID:</strong> {selectedIncident.id}</p>
             <p><strong>Description:</strong> {selectedIncident.description}</p>
-            <p><strong>Category:</strong> {selectedIncident.category}</p>
+            <p><strong>Category:</strong> {getCategoryName(selectedIncident.category)}</p>
             <p><strong>Service ID:</strong> {selectedIncident.serviceId}</p>
             <p><strong>Impact:</strong> {selectedIncident.impact}</p>
             <p><strong>Urgency:</strong> {selectedIncident.urgency}</p>
             <p><strong>Affected Users:</strong> {selectedIncident.affectedUsers}</p>
             <p><strong>Status:</strong> {selectedIncident.status}</p>
+
             <p>
-  <strong>Current Status: </strong>
-  <span className={`status-badge ${getStatusClass(selectedIncident.status)}`}>
-    {selectedIncident.status}
-  </span>
-</p>
+              <strong>Current Status: </strong>
+              <span className={`status-badge ${getStatusClass(selectedIncident.status)}`}>
+                {selectedIncident.status}
+              </span>
+            </p>
 
-<div className="progress-tracker">
-  {statusSteps.map((step, index) => {
-    const currentIndex = statusSteps.indexOf(selectedIncident.status);
+            <div className="progress-tracker">
+              {statusSteps.map((step, index) => {
+                const currentIndex = statusSteps.indexOf(selectedIncident.status);
 
-    return (
-      <div
-        className={`progress-step ${
-          index <= currentIndex ? 'completed' : ''
-        } ${index === currentIndex ? 'current' : ''}`}
-        key={step}
-      >
-        <div className="progress-circle">
-          {index < currentIndex ? '✓' : index + 1}
-        </div>
+                return (
+                  <div
+                    className={`progress-step ${
+                      index <= currentIndex ? 'completed' : ''
+                    } ${index === currentIndex ? 'current' : ''}`}
+                    key={step}
+                  >
+                    <div className="progress-circle">
+                      {index < currentIndex ? '✓' : index + 1}
+                    </div>
 
-        <span>{step.replace('_', ' ')}</span>
-      </div>
-    );
-  })}
-</div>
+                    <span>{step.replace('_', ' ')}</span>
+                  </div>
+                );
+              })}
+            </div>
+
             <p><strong>Date Reported:</strong> {selectedIncident.createdAt}</p>
 
             <button onClick={() => setActivePage('incidents')}>

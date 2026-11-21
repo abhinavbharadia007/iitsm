@@ -15,7 +15,7 @@ function App() {
   const demoAccounts = {
     asha: { password: 'demo123', role: 'EMPLOYEE' },
     ravi: { password: 'demo123', role: 'TECHNICIAN' },
-    meera: { password: 'demo123', role: 'ADMIN' }
+    meera: { password: 'demo123', role: 'ADMINISTRATOR' }
   };
 
   const handleLogin = (e) => {
@@ -65,7 +65,7 @@ function App() {
     );
   }
 
-  if (loggedInUser?.role === 'ADMIN') {
+  if (loggedInUser?.role === 'ADMINISTRATOR') {
     return (
       <AdminDashboard
         username={loggedInUser.username}
@@ -76,7 +76,6 @@ function App() {
 
   return (
     <div className="app-container">
-
       <nav className="navbar">
         <div className="logo">
           <span className="logo-icon">I</span>
@@ -89,9 +88,7 @@ function App() {
       </nav>
 
       <main className="login-layout">
-
         <section className="welcome-section">
-
           <p className="tagline">
             INTELLIGENT IT SUPPORT
           </p>
@@ -114,11 +111,9 @@ function App() {
             <p>✓ Real-time incident tracking</p>
             <p>✓ Faster issue resolution</p>
           </div>
-
         </section>
 
         <section className="login-card">
-
           <div className="card-heading">
             <span className="welcome-label">
               WELCOME BACK
@@ -132,7 +127,6 @@ function App() {
           </div>
 
           <form onSubmit={handleLogin}>
-
             <label>Login as</label>
 
             <select
@@ -141,7 +135,7 @@ function App() {
             >
               <option value="EMPLOYEE">Employee</option>
               <option value="TECHNICIAN">Technician</option>
-              <option value="ADMIN">Admin</option>
+              <option value="ADMINISTRATOR">Admin</option>
             </select>
 
             <label>Username</label>
@@ -173,21 +167,17 @@ function App() {
             <button type="submit">
               Sign In →
             </button>
-
           </form>
 
           <p className="login-footer">
             Intelligent IT Service Management System
           </p>
-
         </section>
-
       </main>
 
       <footer>
         © 2026 I-ITSM. Intelligent support, simplified.
       </footer>
-
     </div>
   );
 }
