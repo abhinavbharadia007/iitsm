@@ -9,6 +9,8 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.PathVariable;
 
+import org.springframework.security.core.Authentication;
+
 import model.Category;
 import model.Employee;
 
@@ -51,17 +53,50 @@ public class IncidentController {
             @RequestParam(required = false) String priority,
             @RequestParam(required = false) String categoryId,
             @RequestParam(required = false) String serviceId,
-            @RequestParam(required = false) String technicianId) {
-        return backend.incidents.search(status, priority, categoryId, serviceId, technicianId);
+            @RequestParam(required = false) String technicianId,
+            Authentication auth) {
+        String scopedTech = technicianId;
+        if (isTechnician(auth)) {
+            Technician me = technicianFor(auth.getName());
+            if (me == null) return List.of();
+            scopedTech = me.getId(); // technicians only ever see their own incidents
+        }
+        return backend.incidents.search(status, priority, categoryId, serviceId, scopedTech);
+    }
+
+    // ── Role scoping: technicians see/act only on incidents assigned to them ──
+
+    private static boolean isTechnician(Authentication auth) {
+        return auth != null && auth.getAuthorities().stream()
+                .anyMatch(a -> a.getAuthority().equals("ROLE_TECHNICIAN"));
+    }
+
+    // Login username maps to the technician whose name matches it (ravi -> T1 Ravi).
+    private Technician technicianFor(String username) {
+        for (Technician t : backend.team) {
+            if (t.getName().equalsIgnoreCase(username)) return t;
+        }
+        return null;
+    }
+
+    // Throws "not found" (not "forbidden") so a technician can't probe other incidents.
+    private void requireVisible(String id, Authentication auth) {
+        if (!isTechnician(auth)) return;
+        Technician me = technicianFor(auth.getName());
+        IncidentRow row = backend.incidents.findById(id);
+        if (me == null || row == null || !me.getId().equals(row.assignedTechnicianId()))
+            throw new InvalidInputException("Incident not found: " + id);
     }
 
     @GetMapping("/incidents/{id}")
-    public IncidentRow byId(@PathVariable String id) {
+    public IncidentRow byId(@PathVariable String id, Authentication auth) {
+        requireVisible(id, auth);
         return backend.incidents.findById(id);
     }
 
     @GetMapping("/incidents/{id}/recommendations")
-    public List<TechnicianRec> recommendations(@PathVariable String id) {
+    public List<TechnicianRec> recommendations(@PathVariable String id, Authentication auth) {
+        requireVisible(id, auth);
         Incident inc = backend.live.get(id);
         if (inc == null)
             inc = backend.rehydrate(id);
@@ -90,7 +125,8 @@ public class IncidentController {
 
     @PostMapping("/incidents/{id}/{action}")
     public IncidentRow transition(@PathVariable String id, @PathVariable String action,
-                                  java.security.Principal principal) {
+                                  java.security.Principal principal, Authentication auth) {
+        requireVisible(id, auth);
         Incident inc = backend.live.get(id);
         if (inc == null)
             inc = backend.rehydrate(id);
@@ -114,7 +150,8 @@ public class IncidentController {
 
     @PostMapping("/incidents/{id}/reclassify")
     public IncidentRow reclassify(@PathVariable String id, @RequestParam String categoryId,
-                                  java.security.Principal principal) {
+                                  java.security.Principal principal, Authentication auth) {
+        requireVisible(id, auth);
         Incident inc = backend.live.get(id);
         if (inc == null) inc = backend.rehydrate(id);
         if (inc == null) throw new InvalidInputException("Incident not found: " + id);
