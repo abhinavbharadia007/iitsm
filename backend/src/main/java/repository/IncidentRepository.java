@@ -12,12 +12,29 @@ import model.Incident;
 
 public class IncidentRepository {
 
+    private static final String[] SAVE_COLUMNS = {
+            "id", "description", "service_id", "category_id", "impact", "urgency", "affected_users",
+            "priority", "status", "reporter_id", "assigned_technician_id", "created_at",
+            "response_deadline", "resolution_deadline", "acknowledged_at", "resolved_at", "title"};
+
+    // SQLite replaces a row with INSERT OR REPLACE; PostgreSQL needs an explicit upsert on the id key.
+    static String saveSql(boolean postgres) {
+        String columns = String.join(", ", SAVE_COLUMNS);
+        String placeholders = String.join(",", java.util.Collections.nCopies(SAVE_COLUMNS.length, "?"));
+        if (!postgres)
+            return "INSERT OR REPLACE INTO incidents (" + columns + ") VALUES (" + placeholders + ")";
+        StringBuilder updates = new StringBuilder();
+        for (String column : SAVE_COLUMNS) {
+            if (column.equals("id")) continue;
+            if (updates.length() > 0) updates.append(", ");
+            updates.append(column).append(" = EXCLUDED.").append(column);
+        }
+        return "INSERT INTO incidents (" + columns + ") VALUES (" + placeholders + ") "
+                + "ON CONFLICT (id) DO UPDATE SET " + updates;
+    }
+
     public void save(Incident incident) {
-        String sql = "INSERT OR REPLACE INTO incidents "
-                + "(id, description, service_id, category_id, impact, urgency, affected_users, "
-                + "priority, status, reporter_id, assigned_technician_id, created_at, "
-                + "response_deadline, resolution_deadline, acknowledged_at, resolved_at, title) "
-                + "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)";
+        String sql = saveSql(Database.isPostgres());
         try (Connection c = Database.connect();
                 PreparedStatement ps = c.prepareStatement(sql)) {
             ps.setString(1, incident.getId());
