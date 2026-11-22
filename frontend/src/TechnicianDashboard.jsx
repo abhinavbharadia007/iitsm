@@ -1,4 +1,8 @@
 import { useState, useEffect } from 'react';
+import { PriorityDonut } from './Charts';
+import SlaCountdown from './SlaCountdown';
+import ThemeToggle from './ThemeToggle';
+import { useToast } from './toastContext';
 
 const API = import.meta.env.VITE_API_URL || 'http://localhost:8080';
 
@@ -21,6 +25,7 @@ const STATUS_NOTE = {
 };
 
 function TechnicianDashboard({ username, onLogout }) {
+  const toast = useToast();
   const [activePage, setActivePage] = useState('dashboard');
   const [incidents, setIncidents] = useState([]);
   const [error, setError] = useState('');
@@ -66,9 +71,11 @@ function TechnicianDashboard({ username, onLogout }) {
         const msg = await res.json().catch(() => ({}));
         throw new Error(msg.error || 'Transition failed');
       }
+      const updated = await res.json().catch(() => ({}));
       await loadIncidents();
+      toast.success(`${id} is now ${updated.status || action}`);
     } catch (err) {
-      setError(err.message);
+      toast.error(err.message);
     }
   };
 
@@ -85,6 +92,7 @@ function TechnicianDashboard({ username, onLogout }) {
       setAiHelp((prev) => ({ ...prev, [incident.id]: data.suggestion }));
     } catch (err) {
       setAiHelp((prev) => ({ ...prev, [incident.id]: 'Could not get AI suggestion.' }));
+      toast.error('Could not get AI suggestion.');
     } finally {
       setAiLoading((prev) => ({ ...prev, [incident.id]: false }));
     }
@@ -97,7 +105,6 @@ function TechnicianDashboard({ username, onLogout }) {
   const total = incidents.length;
   const pending = incidents.filter((i) => !['RESOLVED', 'VERIFIED', 'CLOSED'].includes(i.status)).length;
   const completed = incidents.filter((i) => ['RESOLVED', 'VERIFIED', 'CLOSED'].includes(i.status)).length;
-  const countImpact = (v) => incidents.filter((i) => i.impact === v).length;
 
   return (
     <div className="dashboard-container">
@@ -107,6 +114,7 @@ function TechnicianDashboard({ username, onLogout }) {
         <button onClick={() => setActivePage('dashboard')}>Dashboard</button>
         <button onClick={() => { setActivePage('incidents'); loadIncidents(); }}>Incident Queue</button>
         <button onClick={() => { setActivePage('notifications'); loadNotifications(); }}>Notifications{notifications.length > 0 ? ` (${notifications.length})` : ''}</button>
+        <ThemeToggle />
         <button className="logout-button" onClick={onLogout}>Logout</button>
       </aside>
 
@@ -135,13 +143,8 @@ function TechnicianDashboard({ username, onLogout }) {
             </div>
 
             <div className="incident-section">
-              <h2>Incident Priority Breakdown (by impact)</h2>
-              <div className="stats-container">
-                <div className="stat-card"><h3>Critical</h3><h2>{countImpact('CRITICAL')}</h2></div>
-                <div className="stat-card"><h3>High</h3><h2>{countImpact('HIGH')}</h2></div>
-                <div className="stat-card"><h3>Medium</h3><h2>{countImpact('MEDIUM')}</h2></div>
-                <div className="stat-card"><h3>Low</h3><h2>{countImpact('LOW')}</h2></div>
-              </div>
+              <h2>Incidents by Priority</h2>
+              <PriorityDonut incidents={incidents} size={150} />
             </div>
           </section>
         )}
@@ -165,6 +168,7 @@ function TechnicianDashboard({ username, onLogout }) {
                       <strong>Priority: </strong>
                       <span className={`priority-badge ${priorityClass(incident.priority)}`}>{incident.priority}</span>
                     </p>
+                    <SlaCountdown incident={incident} />
                     <p><strong>Incident ID:</strong> {incident.id}</p>
                     <p><strong>Description:</strong> {incident.description}</p>
                     <p><strong>Category:</strong> {catName(incident.categoryId)}</p>
@@ -193,7 +197,7 @@ function TechnicianDashboard({ username, onLogout }) {
                     </button>
 
                     {aiHelp[incident.id] && (
-                      <div style={{ background: '#f1f5f9', borderRadius: '8px', padding: '12px', marginBottom: '8px', whiteSpace: 'pre-wrap', fontSize: '14px', color: '#1e293b' }}>
+                      <div style={{ background: 'var(--color-surface-2)', borderRadius: '8px', padding: '12px', marginBottom: '8px', whiteSpace: 'pre-wrap', fontSize: '14px', color: 'var(--color-text)' }}>
                         <strong>AI Suggestion:</strong>
                         <p style={{ margin: '6px 0 0' }}>{aiHelp[incident.id]}</p>
                       </div>
@@ -204,7 +208,7 @@ function TechnicianDashboard({ username, onLogout }) {
                         {next.action} → {next.to}
                       </button>
                     ) : (
-                      <p style={{ color: '#64748b', fontStyle: 'italic' }}>{note}</p>
+                      <p style={{ color: 'var(--color-muted)', fontStyle: 'italic' }}>{note}</p>
                     )}
                   </div>
                 );

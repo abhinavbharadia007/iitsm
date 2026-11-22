@@ -1,5 +1,8 @@
-
 import { useState, useEffect } from 'react';
+import { PriorityDonut, StatusBar } from './Charts';
+import SlaCountdown from './SlaCountdown';
+import ThemeToggle from './ThemeToggle';
+import { useToast } from './toastContext';
 
 const API = import.meta.env.VITE_API_URL || 'http://localhost:8080';
 
@@ -55,6 +58,7 @@ function formatSlaTime(milliseconds, isCompleted = false) {
 }
 
 function AdminDashboard({ username, onLogout }) {
+  const toast = useToast();
   const [activePage, setActivePage] = useState('dashboard');
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState('ALL');
@@ -167,8 +171,9 @@ function AdminDashboard({ username, onLogout }) {
         throw new Error(msg.error || 'Failed to update SLA');
       }
       await loadSlaConfig();
+      toast.success(`${priority} SLA updated (applies to new incidents)`);
     } catch (err) {
-      setError(err.message);
+      toast.error(err.message);
     } finally {
       setSlaSaving(false);
     }
@@ -193,8 +198,9 @@ function AdminDashboard({ username, onLogout }) {
         throw new Error(msg.error || 'Failed to update thresholds');
       }
       await loadThresholds();
+      toast.success('Priority thresholds updated (applies to new incidents)');
     } catch (err) {
-      setError(err.message);
+      toast.error(err.message);
     } finally {
       setThresholdSaving(false);
     }
@@ -218,8 +224,9 @@ function AdminDashboard({ username, onLogout }) {
       if (!res.ok) throw new Error('Failed to change strategy');
       const data = await res.json();
       setAssignmentStrategy(data.type);
+      toast.success(`Assignment strategy set to ${data.type === 'SKILL' ? 'Skill-Based' : 'Load-Based'}`);
     } catch (err) {
-      setError(err.message);
+      toast.error(err.message);
     } finally {
       setStrategyLoading(false);
     }
@@ -236,7 +243,7 @@ function AdminDashboard({ username, onLogout }) {
       setRecommendations((prev) => ({ ...prev, [incidentId]: data }));
     } catch (err) {
       setRecommendations((prev) => ({ ...prev, [incidentId]: [] }));
-      setError(err.message);
+      toast.error(err.message);
     } finally {
       setRecsLoading((prev) => ({ ...prev, [incidentId]: false }));
     }
@@ -267,9 +274,11 @@ function AdminDashboard({ username, onLogout }) {
         const msg = await res.json().catch(() => ({}));
         throw new Error(msg.error || 'Transition failed');
       }
+      const updated = await res.json().catch(() => ({}));
       await loadIncidents();
+      toast.success(`${id}: ${action} done${updated.status ? ` (now ${updated.status})` : ''}`);
     } catch (err) {
-      setError(err.message);
+      toast.error(err.message);
     }
   };
 
@@ -286,6 +295,7 @@ function AdminDashboard({ username, onLogout }) {
       setAiHelp((prev) => ({ ...prev, [incident.id]: data.suggestion }));
     } catch (err) {
       setAiHelp((prev) => ({ ...prev, [incident.id]: 'Could not get AI suggestion.' }));
+      toast.error('Could not get AI suggestion.');
     } finally {
       setAiLoading((prev) => ({ ...prev, [incident.id]: false }));
     }
@@ -305,8 +315,9 @@ function AdminDashboard({ username, onLogout }) {
         throw new Error(msg.error || 'Reclassify failed');
       }
       await loadIncidents();
+      toast.success(`${id} reclassified to ${catId}`);
     } catch (err) {
-      setError(err.message);
+      toast.error(err.message);
     }
   };
 
@@ -377,28 +388,7 @@ const averageResolutionMinutes = Math.floor(
       ? 0
       : Math.round((resolvedIncidents / totalIncidents) * 100);
 
-  // Priority statistics (backend P1–P4)
   const p1Incidents = incidents.filter(i => i.priority === 'P1').length;
-  const p2Incidents = incidents.filter(i => i.priority === 'P2').length;
-  const p3Incidents = incidents.filter(i => i.priority === 'P3').length;
-  const p4Incidents = incidents.filter(i => i.priority === 'P4').length;
-
-  // Status statistics
-  const statusCounts = {
-    CLASSIFIED: 0,
-    ASSIGNED: 0,
-    ACKNOWLEDGED: 0,
-    IN_PROGRESS: 0,
-    RESOLVED: 0,
-    VERIFIED: 0,
-    CLOSED: 0
-  };
-
-  incidents.forEach(incident => {
-    if (statusCounts[incident.status] !== undefined) {
-      statusCounts[incident.status]++;
-    }
-  });
 
   // SLA monitoring statistics
   const slaDetails = incidents.map(incident => ({
@@ -540,7 +530,9 @@ const averageResolutionMinutes = Math.floor(
           Settings
         </button>
 
-        <button onClick={onLogout}>
+        <ThemeToggle />
+
+        <button className="logout-button" onClick={onLogout}>
           Logout
         </button>
       </aside>
@@ -608,37 +600,25 @@ const averageResolutionMinutes = Math.floor(
 
             </div>
 
-            {/* Incident Priority Analytics */}
-            <section className="incident-section">
-              <h2>Incident Priority Analytics</h2>
+            {/* Priority + Status Charts (click a slice, bar or legend row to filter) */}
+            <div className="chart-card-row">
+              <section className="incident-section">
+                <h2>Incidents by Priority</h2>
+                <PriorityDonut
+                  incidents={incidents}
+                  size={200}
+                  onSelect={(p) => { setPriorityFilter(p); setStatusFilter('ALL'); setImpactFilter('ALL'); setSearchTerm(''); setActivePage('incidents'); }}
+                />
+              </section>
 
-              <div className="stats-container">
-
-                {[['P1', p1Incidents], ['P2', p2Incidents], ['P3', p3Incidents], ['P4', p4Incidents]].map(([p, count]) => (
-                  <div className="stat-card" key={p} style={{ cursor: 'pointer' }} onClick={() => { setPriorityFilter(p); setStatusFilter('ALL'); setImpactFilter('ALL'); setSearchTerm(''); setActivePage('incidents'); }}>
-                    <h3>{p}</h3>
-                    <h2>{count}</h2>
-                  </div>
-                ))}
-
-              </div>
-            </section>
-
-            {/* Incident Status Overview */}
-            <section className="incident-section">
-              <h2>Incident Status Overview</h2>
-
-              <div className="stats-container">
-
-                {Object.entries(statusCounts).map(([status, count]) => (
-                  <div className="stat-card" key={status} style={{ cursor: 'pointer' }} onClick={() => { setStatusFilter(status); setPriorityFilter('ALL'); setImpactFilter('ALL'); setSearchTerm(''); setActivePage('incidents'); }}>
-                    <h3>{status.replace('_', ' ')}</h3>
-                    <h2>{count}</h2>
-                  </div>
-                ))}
-
-              </div>
-            </section>
+              <section className="incident-section">
+                <h2>Incidents by Status</h2>
+                <StatusBar
+                  incidents={incidents}
+                  onSelect={(s) => { setStatusFilter(s); setPriorityFilter('ALL'); setImpactFilter('ALL'); setSearchTerm(''); setActivePage('incidents'); }}
+                />
+              </section>
+            </div>
 
             {/* Technician Performance Analytics */}
             <section className="incident-section">
@@ -733,7 +713,7 @@ const averageResolutionMinutes = Math.floor(
             {/* Assignment Strategy */}
             <section className="incident-section" style={{ marginBottom: '25px' }}>
               <h2>Assignment Strategy</h2>
-              <p style={{ marginBottom: '12px', color: '#64748b' }}>
+              <p style={{ marginBottom: '12px', color: 'var(--color-muted)' }}>
                 Controls how technicians are assigned to incidents. <strong>{assignmentStrategy}</strong> is active.
               </p>
               <div style={{ display: 'flex', gap: '10px' }}>
@@ -741,8 +721,8 @@ const averageResolutionMinutes = Math.floor(
                   onClick={() => changeStrategy('LOAD')}
                   disabled={strategyLoading || assignmentStrategy === 'LOAD'}
                   style={{
-                    background: assignmentStrategy === 'LOAD' ? '#2563eb' : '#e2e8f0',
-                    color: assignmentStrategy === 'LOAD' ? '#fff' : '#1e293b',
+                    background: assignmentStrategy === 'LOAD' ? '#2563eb' : 'var(--color-surface-2)',
+                    color: assignmentStrategy === 'LOAD' ? '#fff' : 'var(--color-text)',
                     border: 'none', padding: '10px 20px', borderRadius: '8px', cursor: 'pointer', fontWeight: 600,
                   }}
                 >
@@ -752,8 +732,8 @@ const averageResolutionMinutes = Math.floor(
                   onClick={() => changeStrategy('SKILL')}
                   disabled={strategyLoading || assignmentStrategy === 'SKILL'}
                   style={{
-                    background: assignmentStrategy === 'SKILL' ? '#2563eb' : '#e2e8f0',
-                    color: assignmentStrategy === 'SKILL' ? '#fff' : '#1e293b',
+                    background: assignmentStrategy === 'SKILL' ? '#2563eb' : 'var(--color-surface-2)',
+                    color: assignmentStrategy === 'SKILL' ? '#fff' : 'var(--color-text)',
                     border: 'none', padding: '10px 20px', borderRadius: '8px', cursor: 'pointer', fontWeight: 600,
                   }}
                 >
@@ -942,6 +922,8 @@ const averageResolutionMinutes = Math.floor(
 
                   <h3>{incident.title}</h3>
 
+                  <SlaCountdown incident={incident} />
+
                   <p>
                     <strong>Incident ID:</strong> {incident.id}
                   </p>
@@ -1020,7 +1002,7 @@ const averageResolutionMinutes = Math.floor(
                     </button>
                   ) : (
                     <>
-                      <p style={{ color: '#64748b', fontStyle: 'italic' }}>{ADMIN_NOTE[incident.status]}</p>
+                      <p style={{ color: 'var(--color-muted)', fontStyle: 'italic' }}>{ADMIN_NOTE[incident.status]}</p>
                       {['ASSIGNED', 'ACKNOWLEDGED', 'IN_PROGRESS'].includes(incident.status) && (
                         <button onClick={() => advance(incident.id, 'reassign')} style={{ background: '#7c3aed' }}>
                           reassign technician
@@ -1055,12 +1037,13 @@ const averageResolutionMinutes = Math.floor(
           >
             <div
               onClick={(e) => e.stopPropagation()}
-              style={{ background: '#fff', color: '#1e293b', borderRadius: '12px', padding: '24px', maxWidth: '520px', width: '100%', maxHeight: '85vh', overflowY: 'auto', boxShadow: '0 10px 40px rgba(0,0,0,0.3)' }}
+              style={{ background: 'var(--color-surface)', color: 'var(--color-text)', borderRadius: '12px', padding: '24px', maxWidth: '520px', width: '100%', maxHeight: '85vh', overflowY: 'auto', boxShadow: '0 10px 40px rgba(0,0,0,0.3)' }}
             >
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
                 <h2 style={{ margin: 0 }}>{selectedIncident.title}</h2>
-                <button onClick={() => setSelectedIncident(null)} style={{ fontSize: '22px', border: 'none', background: 'none', cursor: 'pointer', lineHeight: 1 }}>×</button>
+                <button onClick={() => setSelectedIncident(null)} style={{ fontSize: '22px', border: 'none', background: 'none', cursor: 'pointer', lineHeight: 1, color: 'var(--color-text)' }}>×</button>
               </div>
+              <SlaCountdown incident={selectedIncident} />
               <p><strong>Incident ID:</strong> {selectedIncident.id}</p>
               <p><strong>Description:</strong> {selectedIncident.description}</p>
               <p><strong>Category:</strong> {selectedIncident.categoryId}</p>
@@ -1083,7 +1066,7 @@ const averageResolutionMinutes = Math.floor(
               </button>
 
               {aiHelp[selectedIncident.id] && (
-                <div style={{ background: '#f1f5f9', borderRadius: '8px', padding: '12px', marginTop: '10px', whiteSpace: 'pre-wrap', fontSize: '14px', color: '#1e293b' }}>
+                <div style={{ background: 'var(--color-surface-2)', borderRadius: '8px', padding: '12px', marginTop: '10px', whiteSpace: 'pre-wrap', fontSize: '14px', color: 'var(--color-text)' }}>
                   <strong>AI Suggestion:</strong>
                   <p style={{ margin: '6px 0 0' }}>{aiHelp[selectedIncident.id]}</p>
                 </div>
@@ -1099,14 +1082,14 @@ const averageResolutionMinutes = Math.floor(
               </button>
 
               {recommendations[selectedIncident.id] && (
-                <div style={{ background: '#f1f5f9', borderRadius: '8px', padding: '12px', marginTop: '10px', fontSize: '14px', color: '#1e293b' }}>
+                <div style={{ background: 'var(--color-surface-2)', borderRadius: '8px', padding: '12px', marginTop: '10px', fontSize: '14px', color: 'var(--color-text)' }}>
                   <strong>Recommended Technicians:</strong>
                   {recommendations[selectedIncident.id].length === 0 ? (
                     <p style={{ margin: '6px 0 0' }}>No technicians available.</p>
                   ) : (
                     <table style={{ width: '100%', marginTop: '8px', borderCollapse: 'collapse' }}>
                       <thead>
-                        <tr style={{ textAlign: 'left', borderBottom: '1px solid #cbd5e1' }}>
+                        <tr style={{ textAlign: 'left', borderBottom: '1px solid var(--color-border)' }}>
                           <th style={{ padding: '6px 8px' }}>Rank</th>
                           <th style={{ padding: '6px 8px' }}>ID</th>
                           <th style={{ padding: '6px 8px' }}>Name</th>
@@ -1115,7 +1098,7 @@ const averageResolutionMinutes = Math.floor(
                       </thead>
                       <tbody>
                         {recommendations[selectedIncident.id].map((rec, i) => (
-                          <tr key={rec.id} style={{ borderBottom: '1px solid #e2e8f0' }}>
+                          <tr key={rec.id} style={{ borderBottom: '1px solid var(--color-border)' }}>
                             <td style={{ padding: '6px 8px' }}>{i + 1}</td>
                             <td style={{ padding: '6px 8px' }}>{rec.id}</td>
                             <td style={{ padding: '6px 8px' }}>{rec.name}</td>
@@ -1186,7 +1169,7 @@ const averageResolutionMinutes = Math.floor(
           <>
             <section className="incident-section">
               <h2>SLA Policies</h2>
-              <p style={{ color: '#64748b', marginBottom: '16px' }}>
+              <p style={{ color: 'var(--color-muted)', marginBottom: '16px' }}>
                 Configure response and resolution targets per priority. Changes apply to new incidents only.
               </p>
 
@@ -1203,23 +1186,23 @@ const averageResolutionMinutes = Math.floor(
                     <div className="incident-card" key={entry.priority}>
                       <h3>{entry.priority}</h3>
                       <label style={{ display: 'block', marginBottom: '8px' }}>
-                        <span style={{ fontWeight: 600, fontSize: '13px', color: '#475569' }}>Response (minutes)</span>
+                        <span style={{ fontWeight: 600, fontSize: '13px', color: 'var(--color-muted)' }}>Response (minutes)</span>
                         <input
                           type="number"
                           min="1"
                           value={slaEdits[entry.priority]?.responseMinutes ?? entry.responseMinutes}
                           onChange={(e) => setSlaEdits(prev => ({ ...prev, [entry.priority]: { ...prev[entry.priority], responseMinutes: e.target.value } }))}
-                          style={{ width: '100%', padding: '8px', marginTop: '4px', borderRadius: '6px', border: '1px solid #cbd5e1' }}
+                          style={{ width: '100%', padding: '8px', marginTop: '4px', borderRadius: '6px', border: '1px solid var(--color-border)' }}
                         />
                       </label>
                       <label style={{ display: 'block', marginBottom: '12px' }}>
-                        <span style={{ fontWeight: 600, fontSize: '13px', color: '#475569' }}>Resolution (minutes)</span>
+                        <span style={{ fontWeight: 600, fontSize: '13px', color: 'var(--color-muted)' }}>Resolution (minutes)</span>
                         <input
                           type="number"
                           min="1"
                           value={slaEdits[entry.priority]?.resolutionMinutes ?? entry.resolutionMinutes}
                           onChange={(e) => setSlaEdits(prev => ({ ...prev, [entry.priority]: { ...prev[entry.priority], resolutionMinutes: e.target.value } }))}
-                          style={{ width: '100%', padding: '8px', marginTop: '4px', borderRadius: '6px', border: '1px solid #cbd5e1' }}
+                          style={{ width: '100%', padding: '8px', marginTop: '4px', borderRadius: '6px', border: '1px solid var(--color-border)' }}
                         />
                       </label>
                       <button
@@ -1237,7 +1220,7 @@ const averageResolutionMinutes = Math.floor(
 
             <section className="incident-section" style={{ marginTop: '24px' }}>
               <h2>Priority Score Thresholds</h2>
-              <p style={{ color: '#64748b', marginBottom: '16px' }}>
+              <p style={{ color: 'var(--color-muted)', marginBottom: '16px' }}>
                 Priority = Impact x Urgency x BusinessCriticality. Score thresholds determine priority level. Must be ordered P1 &gt; P2 &gt; P3 &gt; 0. Changes apply to new incidents only.
               </p>
 
@@ -1260,13 +1243,13 @@ const averageResolutionMinutes = Math.floor(
                       { key: 'userBumpLimit', label: 'User Bump Limit' },
                     ].map(({ key, label }) => (
                       <label key={key} style={{ display: 'block' }}>
-                        <span style={{ fontWeight: 600, fontSize: '13px', color: '#475569' }}>{label}</span>
+                        <span style={{ fontWeight: 600, fontSize: '13px', color: 'var(--color-muted)' }}>{label}</span>
                         <input
                           type="number"
                           min="1"
                           value={thresholdEdits[key]}
                           onChange={(e) => setThresholdEdits(prev => ({ ...prev, [key]: e.target.value }))}
-                          style={{ width: '100%', padding: '8px', marginTop: '4px', borderRadius: '6px', border: '1px solid #cbd5e1' }}
+                          style={{ width: '100%', padding: '8px', marginTop: '4px', borderRadius: '6px', border: '1px solid var(--color-border)' }}
                         />
                       </label>
                     ))}

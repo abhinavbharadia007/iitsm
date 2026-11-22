@@ -994,6 +994,351 @@ select {
   }
 }
 
+/* ==========================================================
+   CHARTS
+   ========================================================== */
+
+:root {
+  --color-surface-2: #f1f5f9;
+}
+
+.chart-with-legend {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-6);
+  flex-wrap: wrap;
+}
+
+.chart-with-legend-wide {
+  align-items: flex-start;
+}
+
+.donut-wrap {
+  position: relative;
+  flex: 0 0 auto;
+}
+
+.donut-center {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.donut-center strong {
+  font-size: 26px;
+  font-weight: 700;
+  line-height: 1.1;
+  color: var(--color-text);
+}
+
+.donut-center span {
+  font-size: 11px;
+  color: var(--color-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.bar-wrap {
+  flex: 1 1 320px;
+  min-width: 260px;
+}
+
+.chart-legend {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  min-width: 190px;
+}
+
+.chart-legend li {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  font-size: 13px;
+  padding: 4px 8px;
+  border-radius: var(--radius-sm);
+  transition: background 0.15s ease;
+}
+
+.chart-legend li:hover {
+  background: var(--color-surface-2);
+}
+
+.legend-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  flex: 0 0 auto;
+}
+
+.legend-label {
+  flex: 1;
+  color: var(--color-muted);
+  font-weight: 500;
+}
+
+.legend-value {
+  color: var(--color-text);
+  font-weight: 700;
+  min-width: 24px;
+  text-align: right;
+}
+
+.legend-pct {
+  font-style: normal;
+  font-size: 12px;
+  color: var(--color-muted);
+  min-width: 36px;
+  text-align: right;
+}
+
+.chart-card-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+  gap: var(--sp-4);
+  margin-bottom: var(--sp-4);
+}
+
+.chart-card-row > .incident-section {
+  margin-bottom: 0;
+}
+
+/* ==========================================================
+   SLA COUNTDOWN
+   ========================================================== */
+
+.sla-countdown {
+  display: inline-block;
+  padding: 4px 12px;
+  border-radius: 100px;
+  font-size: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.5;
+  margin: var(--sp-1) 0 var(--sp-2);
+}
+
+.sla-countdown-ok   { background: #dcfce7; color: #15803d; }
+.sla-countdown-warn { background: #fef3c7; color: #92400e; }
+.sla-countdown-late { background: #fee2e2; color: #b91c1c; }
+.sla-countdown-done { background: var(--color-surface-2); color: var(--color-muted); }
+
+/* ==========================================================
+   VOICE INPUT
+   ========================================================== */
+
+.voice-field {
+  position: relative;
+  display: flex;
+  gap: var(--sp-2);
+  align-items: flex-start;
+}
+
+.voice-field textarea {
+  flex: 1;
+}
+
+.mic-button {
+  flex: 0 0 auto;
+  width: 44px;
+  min-height: 44px;
+  padding: 0 !important;
+  font-size: 18px;
+  line-height: 1;
+  background: var(--color-surface-2) !important;
+  color: var(--color-text) !important;
+  border: 1px solid var(--color-border) !important;
+  border-radius: var(--radius-md);
+  cursor: pointer;
+}
+
+.mic-button:hover {
+  border-color: var(--color-primary) !important;
+}
+
+.mic-button.listening {
+  background: var(--color-danger) !important;
+  border-color: var(--color-danger) !important;
+  color: #ffffff !important;
+  animation: mic-pulse 1.2s ease-in-out infinite;
+}
+
+.listening-indicator {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: var(--sp-2);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-danger);
+}
+
+.listening-indicator::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--color-danger);
+  animation: mic-pulse 1.2s ease-in-out infinite;
+}
+
+@keyframes mic-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.45; }
+}
+
+/* ==========================================================
+   TOASTS
+   ========================================================== */
+
+.toast-container {
+  position: fixed;
+  top: var(--sp-4);
+  right: var(--sp-4);
+  z-index: 2000;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  max-width: min(380px, calc(100vw - 32px));
+  pointer-events: none;
+}
+
+.toast {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-3);
+  padding: var(--sp-3) var(--sp-4);
+  border-radius: var(--radius-md);
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 500;
+  box-shadow: var(--shadow-lg);
+  cursor: pointer;
+  pointer-events: auto;
+  animation: toast-in 0.2s ease-out;
+}
+
+.toast-success { background: #16a34a; }
+.toast-error   { background: #dc2626; }
+
+.toast-icon {
+  flex: 0 0 auto;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: rgba(255,255,255,.25);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+@keyframes toast-in {
+  from { opacity: 0; transform: translateX(16px); }
+  to   { opacity: 1; transform: translateX(0); }
+}
+
+/* ==========================================================
+   THEME TOGGLE
+   ========================================================== */
+
+.sidebar .theme-toggle {
+  margin-top: var(--sp-2);
+}
+
+/* ==========================================================
+   DARK THEME
+   ========================================================== */
+
+[data-theme="light"] {
+  --text: #6b6375;
+  --text-h: #08060d;
+  --bg: #ffffff;
+  --border: #e5e4e7;
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  --color-bg:        #0b1220;
+  --color-surface:   #111a2e;
+  --color-surface-2: #1a2540;
+  --color-sidebar:   #070d1a;
+  --color-sidebar-hover: #16213a;
+  --color-text:      #e2e8f0;
+  --color-text-light:#cbd5e1;
+  --color-muted:     #94a3b8;
+  --color-border:    #26324d;
+
+  --shadow-sm: 0 1px 3px rgba(0,0,0,.5);
+  --shadow-md: 0 4px 12px rgba(0,0,0,.5);
+  --shadow-lg: 0 10px 30px rgba(0,0,0,.6);
+
+  --text: #9ca3af;
+  --text-h: #f3f4f6;
+  --bg: #0b1220;
+  --border: #26324d;
+}
+
+[data-theme="dark"] .app-container {
+  background: linear-gradient(135deg, #0b1220, #111a2e);
+}
+
+[data-theme="dark"] .sidebar {
+  border-right: 1px solid var(--color-border);
+}
+
+[data-theme="dark"] .status-new,
+[data-theme="dark"] .status-classified,
+[data-theme="dark"] .status-closed,
+[data-theme="dark"] .sla-unknown {
+  background: #26324d;
+  color: #cbd5e1;
+}
+
+[data-theme="dark"] .status-assigned,
+[data-theme="dark"] .sla-met {
+  background: rgba(37,99,235,.25);
+  color: #93c5fd;
+}
+
+[data-theme="dark"] .status-acknowledged {
+  background: rgba(124,58,237,.25);
+  color: #c4b5fd;
+}
+
+[data-theme="dark"] .status-in-progress,
+[data-theme="dark"] .sla-approaching,
+[data-theme="dark"] .sla-countdown-warn {
+  background: rgba(217,119,6,.25);
+  color: #fcd34d;
+}
+
+[data-theme="dark"] .status-resolved,
+[data-theme="dark"] .sla-on-track,
+[data-theme="dark"] .sla-resolved,
+[data-theme="dark"] .sla-countdown-ok {
+  background: rgba(22,163,74,.25);
+  color: #86efac;
+}
+
+[data-theme="dark"] .status-verified {
+  background: rgba(8,145,178,.25);
+  color: #67e8f9;
+}
+
+[data-theme="dark"] .sla-breached,
+[data-theme="dark"] .sla-countdown-late {
+  background: rgba(220,38,38,.25);
+  color: #fca5a5;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

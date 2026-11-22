@@ -1,8 +1,17 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
+import { PriorityDonut } from './Charts';
+import SlaCountdown from './SlaCountdown';
+import ThemeToggle from './ThemeToggle';
+import { useToast } from './toastContext';
 
 const API = import.meta.env.VITE_API_URL || 'http://localhost:8080';
 
+const SpeechRecognitionAPI = typeof window !== 'undefined'
+  ? (window.SpeechRecognition || window.webkitSpeechRecognition)
+  : null;
+
 function EmployeeDashboard({ username, onLogout }) {
+  const toast = useToast();
   const [activePage, setActivePage] = useState('dashboard');
   const [incidents, setIncidents] = useState([]);
   const [selectedIncident, setSelectedIncident] = useState(null);
@@ -55,6 +64,48 @@ function EmployeeDashboard({ username, onLogout }) {
     affectedUsers: 1,
   });
   const [suggesting, setSuggesting] = useState(false);
+  const [listening, setListening] = useState(false);
+  const recognitionRef = useRef(null);
+  const baseTextRef = useRef('');
+
+  useEffect(() => {
+    if (activePage !== 'report') recognitionRef.current?.stop();
+  }, [activePage]);
+
+  useEffect(() => () => recognitionRef.current?.abort(), []);
+
+  const toggleListening = () => {
+    if (listening) {
+      recognitionRef.current?.stop();
+      return;
+    }
+    const rec = new SpeechRecognitionAPI();
+    rec.lang = 'en-US';
+    rec.continuous = true;
+    rec.interimResults = true;
+    baseTextRef.current = form.description.trim();
+    rec.onresult = (event) => {
+      let transcript = '';
+      for (let i = 0; i < event.results.length; i++) transcript += event.results[i][0].transcript;
+      const base = baseTextRef.current;
+      const spoken = transcript.trim();
+      setForm((prev) => ({ ...prev, description: base ? `${base} ${spoken}` : spoken }));
+    };
+    rec.onerror = (e) => {
+      if (e.error === 'not-allowed' || e.error === 'service-not-allowed') {
+        toast.error('Microphone access was denied.');
+      } else if (e.error !== 'no-speech' && e.error !== 'aborted') {
+        toast.error(`Voice input error: ${e.error}`);
+      }
+    };
+    rec.onend = () => {
+      setListening(false);
+      recognitionRef.current = null;
+    };
+    recognitionRef.current = rec;
+    rec.start();
+    setListening(true);
+  };
 
   const handleChange = (e) => setForm({ ...form, [e.target.name]: e.target.value });
 
@@ -71,7 +122,7 @@ function EmployeeDashboard({ username, onLogout }) {
       const data = await res.json();
       setForm((prev) => ({ ...prev, category: data.category }));
     } catch (err) {
-      setError('Could not get AI suggestion. Try selecting manually.');
+      toast.error('Could not get AI suggestion. Try selecting manually.');
     } finally {
       setSuggesting(false);
     }
@@ -99,11 +150,13 @@ function EmployeeDashboard({ username, onLogout }) {
         const msg = await res.json().catch(() => ({}));
         throw new Error(msg.error || 'Failed to create incident');
       }
+      const created = await res.json().catch(() => ({}));
       await loadIncidents();
       setForm({ title: '', description: '', category: 'HW', serviceId: '', impact: 'MEDIUM', urgency: 'MEDIUM', affectedUsers: 1 });
       setActivePage('incidents');
+      toast.success(created.id ? `Incident ${created.id} created (${created.priority})` : 'Incident created');
     } catch (err) {
-      setError(err.message);
+      toast.error(err.message);
     } finally {
       setSubmitting(false);
     }
@@ -136,6 +189,7 @@ function EmployeeDashboard({ username, onLogout }) {
         <button onClick={() => setActivePage('report')}>+ Report Incident</button>
         <button onClick={() => { setActivePage('incidents'); loadIncidents(); }}>My Incidents</button>
         <button onClick={() => { setActivePage('notifications'); loadNotifications(); }}>Notifications{notifications.length > 0 ? ` (${notifications.length})` : ''}</button>
+        <ThemeToggle />
         <button className="logout-button" onClick={onLogout}>Logout</button>
       </aside>
 
@@ -163,6 +217,10 @@ function EmployeeDashboard({ username, onLogout }) {
               <div className="stat-card"><h3>{resolvedCount}</h3><p>Resolved Incidents</p></div>
             </div>
             <div className="incident-section">
+              <h2>My Incidents by Priority</h2>
+              <PriorityDonut incidents={incidents} size={150} />
+            </div>
+            <div className="incident-section">
               <h2>How can we help you?</h2>
               <p>Facing an IT problem? Report it and our support team will help you resolve it.</p>
               <button onClick={() => setActivePage('report')}>Report New Incident →</button>
@@ -178,7 +236,21 @@ function EmployeeDashboard({ username, onLogout }) {
               <input name="title" value={form.title} onChange={handleChange} placeholder="Example: Laptop not starting" required />
 
               <label>Description</label>
-              <textarea name="description" value={form.description} onChange={handleChange} placeholder="Explain your IT problem..." required />
+              <div className="voice-field">
+                <textarea name="description" value={form.description} onChange={handleChange} placeholder="Explain your IT problem..." required />
+                {SpeechRecognitionAPI && (
+                  <button
+                    type="button"
+                    className={`mic-button${listening ? ' listening' : ''}`}
+                    onClick={toggleListening}
+                    aria-label={listening ? 'Stop voice input' : 'Start voice input'}
+                    title={listening ? 'Stop voice input' : 'Dictate description'}
+                  >
+                    🎙️
+                  </button>
+                )}
+              </div>
+              {listening && <span className="listening-indicator">Listening… speak now</span>}
 
               <label>Category</label>
               <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
@@ -250,6 +322,7 @@ function EmployeeDashboard({ username, onLogout }) {
                       {incident.priority}
                     </span>
                   </p>
+                  <SlaCountdown incident={incident} />
                   <p><strong>ID:</strong> {incident.id}</p>
                   <p><strong>Category:</strong> {getCategoryName(incident.categoryId)}</p>
                   <p><strong>Service ID:</strong> {incident.serviceId}</p>
@@ -276,6 +349,7 @@ function EmployeeDashboard({ username, onLogout }) {
             <p><strong>Urgency:</strong> {selectedIncident.urgency}</p>
             <p><strong>Affected Users:</strong> {selectedIncident.affectedUsers}</p>
             <p><strong>Status:</strong> {selectedIncident.status}</p>
+            <SlaCountdown incident={selectedIncident} />
 
             <p>
               <strong>Current Status: </strong>
