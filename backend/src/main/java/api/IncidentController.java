@@ -73,6 +73,21 @@ public class IncidentController {
                 .toList();
     }
 
+    public record AuditEntry(String incidentId, String actor, String action,
+                             String fromStatus, String toStatus, String timestamp) {}
+
+    private final repository.AuditRepository audits = new repository.AuditRepository();
+
+    @GetMapping("/incidents/{id}/audit")
+    public List<AuditEntry> audit(@PathVariable String id) {
+        if (backend.incidents.findById(id) == null)
+            throw new InvalidInputException("Incident not found: " + id);
+        return audits.findByIncident(id).stream()
+                .map(r -> new AuditEntry(r.getIncidentId(), r.getActorId(), r.getAction(),
+                        r.getFromStatus(), r.getToStatus(), r.getAt().toString()))
+                .toList();
+    }
+
     @PostMapping("/incidents/{id}/{action}")
     public IncidentRow transition(@PathVariable String id, @PathVariable String action,
                                   java.security.Principal principal) {

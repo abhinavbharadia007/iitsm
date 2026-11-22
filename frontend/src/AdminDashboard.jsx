@@ -80,6 +80,7 @@ function AdminDashboard({ username, onLogout }) {
   const [thresholds, setThresholds] = useState({ p1Threshold: 32, p2Threshold: 16, p3Threshold: 6, userBumpLimit: 50 });
   const [thresholdEdits, setThresholdEdits] = useState(null);
   const [thresholdSaving, setThresholdSaving] = useState(false);
+  const [audit, setAudit] = useState({ id: null, entries: [], loading: false, failed: false });
   const [slaLoadError, setSlaLoadError] = useState(false);
   const [thresholdLoadError, setThresholdLoadError] = useState(false);
 
@@ -229,6 +230,21 @@ function AdminDashboard({ username, onLogout }) {
       toast.error(err.message);
     } finally {
       setStrategyLoading(false);
+    }
+  };
+
+  const openIncident = async (incident) => {
+    setSelectedIncident(incident);
+    setAudit({ id: incident.id, entries: [], loading: true, failed: false });
+    try {
+      const res = await fetch(`${API}/incidents/${incident.id}/audit`, {
+        headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` },
+      });
+      if (!res.ok) throw new Error('Failed to load audit trail');
+      const entries = await res.json();
+      setAudit({ id: incident.id, entries: entries.reverse(), loading: false, failed: false });
+    } catch (_) {
+      setAudit({ id: incident.id, entries: [], loading: false, failed: true });
     }
   };
 
@@ -1018,7 +1034,7 @@ const averageResolutionMinutes = Math.floor(
                   )}
 
                   <button
-                    onClick={() => setSelectedIncident(incident)}
+                    onClick={() => openIncident(incident)}
                   >
                     View Details
                   </button>
@@ -1109,6 +1125,28 @@ const averageResolutionMinutes = Math.floor(
                     </table>
                   )}
                 </div>
+              )}
+
+              <h3 style={{ marginTop: '20px', marginBottom: '8px' }}>Audit Trail</h3>
+              {audit.id === selectedIncident.id && audit.loading && <p style={{ color: 'var(--color-muted)' }}>Loading audit trail…</p>}
+              {audit.id === selectedIncident.id && audit.failed && <p style={{ color: '#dc2626' }}>Couldn't load the audit trail.</p>}
+              {audit.id === selectedIncident.id && !audit.loading && !audit.failed && audit.entries.length === 0 && (
+                <p style={{ color: 'var(--color-muted)' }}>No audit records yet.</p>
+              )}
+              {audit.id === selectedIncident.id && audit.entries.length > 0 && (
+                <ul className="audit-list">
+                  {audit.entries.map((e, i) => (
+                    <li key={i}>
+                      <div className="audit-head">
+                        <span className="audit-action">{e.action.replace('_', ' ')}</span>
+                        <span className="audit-actor">by {e.actor}</span>
+                      </div>
+                      <div className="audit-meta">
+                        {e.fromStatus} → {e.toStatus} · {new Date(e.timestamp).toLocaleString()}
+                      </div>
+                    </li>
+                  ))}
+                </ul>
               )}
             </div>
           </div>
