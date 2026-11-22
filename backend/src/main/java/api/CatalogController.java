@@ -23,6 +23,16 @@ public class CatalogController {
                 .toList();
     }
 
+    public record TechnicianItem(String id, String name, List<String> skills) {}
+
+    @GetMapping("/technicians")
+    public List<TechnicianItem> technicians() {
+        return backend.team.stream()
+                .map(t -> new TechnicianItem(t.getId(), t.getName(),
+                        t.getSkills().stream().map(model.Category::getName).sorted().toList()))
+                .toList();
+    }
+
     @GetMapping("/categories")
     public List<NamedItem> categories() {
         return backend.categories.getAll().stream()

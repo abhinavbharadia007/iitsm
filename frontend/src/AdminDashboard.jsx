@@ -123,18 +123,23 @@ function AdminDashboard({ username, onLogout }) {
     } catch (_) {}
   };
 
-  const [catalog, setCatalog] = useState({ services: [], categories: [] });
+  const [catalog, setCatalog] = useState({ services: [], categories: [], technicians: [] });
 
   const loadCatalog = async () => {
     try {
-      const [svcRes, catRes] = await Promise.all([
+      const [svcRes, catRes, techRes] = await Promise.all([
         fetch(`${API}/services`),
         fetch(`${API}/categories`),
+        fetch(`${API}/technicians`),
       ]);
-      if (!svcRes.ok || !catRes.ok) throw new Error('catalog');
-      setCatalog({ services: await svcRes.json(), categories: await catRes.json() });
+      if (!svcRes.ok || !catRes.ok || !techRes.ok) throw new Error('catalog');
+      setCatalog({
+        services: await svcRes.json(),
+        categories: await catRes.json(),
+        technicians: await techRes.json(),
+      });
     } catch (_) {
-      toast.error('Could not load services and categories.');
+      toast.error('Could not load services, categories and technicians.');
     }
   };
 
@@ -1019,9 +1024,9 @@ const averageResolutionMinutes = Math.floor(
                 style={{ padding: '10px' }}
               >
                 <option value="ALL">All Technicians</option>
-                <option value="T1">Ravi</option>
-                <option value="T2">Mira</option>
-                <option value="T3">Sam</option>
+                {catalog.technicians.map(t => (
+                  <option key={t.id} value={t.id}>{t.name}</option>
+                ))}
               </select>
 
               <select
@@ -1078,8 +1083,8 @@ const averageResolutionMinutes = Math.floor(
                       style={{ padding: '6px' }}
                     >
                       <option value="">Change category…</option>
-                      {['NET', 'HW', 'SW', 'ACC'].filter(c => c !== incident.categoryId).map(c => (
-                        <option key={c} value={c}>{c}</option>
+                      {catalog.categories.filter(c => c.id !== incident.categoryId).map(c => (
+                        <option key={c.id} value={c.id}>{c.name}</option>
                       ))}
                     </select>
                     {reclassifyCategory[incident.id] && (

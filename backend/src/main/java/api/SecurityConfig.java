@@ -26,7 +26,7 @@ public class SecurityConfig {
                 .sessionManagement(sm -> sm.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/login").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/services", "/categories").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/services", "/categories", "/technicians").permitAll()
                         .requestMatchers("/reports/**").hasRole("ADMINISTRATOR")
                         .requestMatchers("/admin/**").hasRole("ADMINISTRATOR")
                         .requestMatchers(HttpMethod.GET, "/incidents/*/audit").hasRole("ADMINISTRATOR")
