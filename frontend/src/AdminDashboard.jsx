@@ -80,6 +80,7 @@ function AdminDashboard({ username, onLogout }) {
   const [thresholds, setThresholds] = useState({ p1Threshold: 32, p2Threshold: 16, p3Threshold: 6, userBumpLimit: 50 });
   const [thresholdEdits, setThresholdEdits] = useState(null);
   const [thresholdSaving, setThresholdSaving] = useState(false);
+  const [notifications, setNotifications] = useState([]);
   const [audit, setAudit] = useState({ id: null, entries: [], loading: false, failed: false });
   const [slaLoadError, setSlaLoadError] = useState(false);
   const [thresholdLoadError, setThresholdLoadError] = useState(false);
@@ -107,6 +108,15 @@ function AdminDashboard({ username, onLogout }) {
     } catch (err) {
       setError('Could not load incidents. Is the backend running on :8080?');
     }
+  };
+
+  const loadNotifications = async () => {
+    try {
+      const res = await fetch(`${API}/notifications`, {
+        headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` },
+      });
+      if (res.ok) setNotifications(await res.json());
+    } catch (_) {}
   };
 
   const loadStrategy = async () => {
@@ -209,6 +219,7 @@ function AdminDashboard({ username, onLogout }) {
 
   useEffect(() => {
     loadIncidents();
+    loadNotifications();
     loadStrategy();
     loadSlaConfig();
     loadThresholds();
@@ -292,6 +303,7 @@ function AdminDashboard({ username, onLogout }) {
       }
       const updated = await res.json().catch(() => ({}));
       await loadIncidents();
+      loadNotifications();
       toast.success(`${id}: ${action} done${updated.status ? ` (now ${updated.status})` : ''}`);
     } catch (err) {
       toast.error(err.message);
@@ -542,6 +554,10 @@ const averageResolutionMinutes = Math.floor(
           SLA Monitoring
         </button>
 
+        <button onClick={() => { setActivePage('notifications'); loadNotifications(); }}>
+          Notifications{notifications.length > 0 ? ` (${notifications.length})` : ''}
+        </button>
+
         <button onClick={() => { setActivePage('settings'); loadSlaConfig(); loadThresholds(); }}>
           Settings
         </button>
@@ -566,6 +582,8 @@ const averageResolutionMinutes = Math.floor(
               ? 'SLA Monitoring'
               : activePage === 'settings'
               ? 'Admin Settings'
+              : activePage === 'notifications'
+              ? 'Notifications'
               : 'Users Management'}
           </h1>
 
@@ -1199,6 +1217,24 @@ const averageResolutionMinutes = Math.floor(
               </div>
             ))}
 
+          </section>
+        )}
+
+        {/* NOTIFICATIONS */}
+        {activePage === 'notifications' && (
+          <section className="incident-section">
+            {notifications.length === 0 ? (
+              <div className="empty-state">
+                <h2>No notifications yet</h2>
+                <p>Notifications about incident activity will appear here.</p>
+              </div>
+            ) : (
+              notifications.map((msg, i) => (
+                <div className="incident-card" key={i}>
+                  <p>{msg}</p>
+                </div>
+              ))
+            )}
           </section>
         )}
 
