@@ -101,16 +101,21 @@ function AdminDashboard({ username, onLogout }) {
   const [incidents, setIncidents] = useState([]);
   const [error, setError] = useState('');
 
-  const loadIncidents = async () => {
+  const loadIncidents = async (attempt = 0) => {
     try {
       const res = await fetch(`${API}/incidents`, {
         headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` },
       });
-      if (!res.ok) throw new Error('Failed to load incidents');
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
       setIncidents(await res.json());
       setError('');
     } catch (err) {
-      setError('Could not load incidents. Is the backend running on :8080?');
+      // A cold or slow backend often fails the very first request: retry before giving up.
+      if (attempt < 2) {
+        setTimeout(() => loadIncidents(attempt + 1), 2000);
+        return;
+      }
+      setError(`Could not load incidents (${err.message}). Is the backend running on ${API}?`);
     }
   };
 
@@ -374,6 +379,12 @@ function AdminDashboard({ username, onLogout }) {
     }
   };
 
+  // Re-fetch whenever the dashboard is opened so its stats never stay stale or empty.
+  useEffect(() => {
+    if (activePage === 'dashboard') loadIncidents();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activePage]);
+
   // Status, priority, category, service and technician are filtered by the backend
   // (GET /incidents?...); search, impact and sort are applied on top of that result.
   useEffect(() => {
@@ -555,39 +566,33 @@ const averageResolutionMinutes = Math.floor(
     }
   ];
 
-  // Technician Performance Analytics
-  const technicians = users.filter(
-    user => user.role === 'TECHNICIAN'
-  );
+  // Technician Performance Analytics: driven by the technician catalog (T1-T5), not the demo users.
+  const [selectedTechId, setSelectedTechId] = useState('');
+  const activeTech = catalog.technicians.find(t => t.id === selectedTechId) || catalog.technicians[0];
 
-  const technicianPerformance = technicians.map(technician => {
+  const technicianPerformance = (() => {
+    if (!activeTech) return null;
     const technicianIncidents = incidents.filter(
-      incident => incident.assignedTechnicianId === technician.username
+      incident => incident.assignedTechnicianId === activeTech.id
     );
-
     const completed = technicianIncidents.filter(
-      incident =>
-        ['RESOLVED', 'VERIFIED', 'CLOSED'].includes(incident.status)
+      incident => ['RESOLVED', 'VERIFIED', 'CLOSED'].includes(incident.status)
     ).length;
-
-    const pending = technicianIncidents.length - completed;
-
     return {
-      username: technician.username,
+      id: activeTech.id,
+      name: activeTech.name,
       total: technicianIncidents.length,
       completed,
-      pending
+      pending: technicianIncidents.length - completed
     };
-  });
+  })();
 
   // User statistics
   const totalEmployees = users.filter(
     user => user.role === 'EMPLOYEE'
   ).length;
 
-  const totalTechnicians = users.filter(
-    user => user.role === 'TECHNICIAN'
-  ).length;
+  const totalTechnicians = catalog.technicians.length;
 
   return (
     <div className="dashboard-container">
@@ -717,32 +722,44 @@ const averageResolutionMinutes = Math.floor(
             <section className="incident-section">
               <h2>Technician Performance Analytics</h2>
 
-              {technicianPerformance.map(technician => (
-                <div className="incident-card" key={technician.username}>
+              <label>
+                Technician:{' '}
+                <select
+                  value={technicianPerformance ? technicianPerformance.id : ''}
+                  onChange={(e) => setSelectedTechId(e.target.value)}
+                >
+                  {catalog.technicians.map(t => (
+                    <option key={t.id} value={t.id}>{t.id} - {t.name}</option>
+                  ))}
+                </select>
+              </label>
 
-                  <h3>Technician: {technician.username}</h3>
+              {technicianPerformance && (
+                <div className="incident-card" key={technicianPerformance.id}>
+
+                  <h3>Technician: {technicianPerformance.name}</h3>
 
                   <div className="stats-container">
 
                     <div className="stat-card">
                       <h3>Total Assigned</h3>
-                      <h2>{technician.total}</h2>
+                      <h2>{technicianPerformance.total}</h2>
                     </div>
 
                     <div className="stat-card">
                       <h3>Completed</h3>
-                      <h2>{technician.completed}</h2>
+                      <h2>{technicianPerformance.completed}</h2>
                     </div>
 
                     <div className="stat-card">
                       <h3>Pending</h3>
-                      <h2>{technician.pending}</h2>
+                      <h2>{technicianPerformance.pending}</h2>
                     </div>
 
                   </div>
 
                 </div>
-              ))}
+              )}
             </section>
 
             {/* SLA Monitoring Overview */}
