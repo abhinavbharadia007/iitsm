@@ -19,6 +19,8 @@ public class AuthService {
     public AuthService() {
         seed("asha",  "asha@iitsm.com",  "demo123", Role.EMPLOYEE);
         seed("ravi",  "ravi@iitsm.com",  "demo123", Role.TECHNICIAN);
+        seed("mira",  "mira@iitsm.com",  "demo123", Role.TECHNICIAN);
+        seed("sam",   "sam@iitsm.com",   "demo123", Role.TECHNICIAN);
         seed("amit",  "amit@iitsm.com",  "demo123", Role.TECHNICIAN);
         seed("neha",  "neha@iitsm.com",  "demo123", Role.TECHNICIAN);
         seed("meera", "meera@iitsm.com", "demo123", Role.ADMINISTRATOR);
