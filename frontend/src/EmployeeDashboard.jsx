@@ -8,6 +8,7 @@ function EmployeeDashboard({ username, onLogout }) {
   const [selectedIncident, setSelectedIncident] = useState(null);
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [notifications, setNotifications] = useState([]);
 
   const token = localStorage.getItem('token');
   const authHeaders = {
@@ -28,8 +29,16 @@ function EmployeeDashboard({ username, onLogout }) {
     }
   };
 
+  const loadNotifications = async () => {
+    try {
+      const res = await fetch(`${API}/notifications`, { headers: authHeaders });
+      if (res.ok) setNotifications(await res.json());
+    } catch (_) {}
+  };
+
   useEffect(() => {
     loadIncidents();
+    loadNotifications();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -126,6 +135,7 @@ function EmployeeDashboard({ username, onLogout }) {
         <button onClick={() => setActivePage('dashboard')}>Dashboard</button>
         <button onClick={() => setActivePage('report')}>+ Report Incident</button>
         <button onClick={() => { setActivePage('incidents'); loadIncidents(); }}>My Incidents</button>
+        <button onClick={() => { setActivePage('notifications'); loadNotifications(); }}>Notifications{notifications.length > 0 ? ` (${notifications.length})` : ''}</button>
         <button className="logout-button" onClick={onLogout}>Logout</button>
       </aside>
 
@@ -137,6 +147,7 @@ function EmployeeDashboard({ username, onLogout }) {
               {activePage === 'report' && 'Report an Incident'}
               {activePage === 'incidents' && 'My Incidents'}
               {activePage === 'details' && 'Incident Details'}
+              {activePage === 'notifications' && 'Notifications'}
             </h1>
             <p>Welcome back, {username}!</p>
           </div>
@@ -290,6 +301,23 @@ function EmployeeDashboard({ username, onLogout }) {
 
             <p><strong>Date Reported:</strong> {formatDate(selectedIncident.createdAt)}</p>
             <button onClick={() => setActivePage('incidents')}>← Back to My Incidents</button>
+          </section>
+        )}
+
+        {activePage === 'notifications' && (
+          <section className="incident-section">
+            {notifications.length === 0 ? (
+              <div className="empty-state">
+                <h2>No notifications yet</h2>
+                <p>Notifications about your incidents will appear here.</p>
+              </div>
+            ) : (
+              notifications.map((msg, i) => (
+                <div className="incident-card" key={i}>
+                  <p>{msg}</p>
+                </div>
+              ))
+            )}
           </section>
         )}
       </main>

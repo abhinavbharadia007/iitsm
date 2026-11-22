@@ -26,6 +26,7 @@ function TechnicianDashboard({ username, onLogout }) {
   const [error, setError] = useState('');
   const [aiHelp, setAiHelp] = useState({});
   const [aiLoading, setAiLoading] = useState({});
+  const [notifications, setNotifications] = useState([]);
 
   const token = localStorage.getItem('token');
   const authHeaders = { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` };
@@ -43,8 +44,16 @@ function TechnicianDashboard({ username, onLogout }) {
     }
   };
 
+  const loadNotifications = async () => {
+    try {
+      const res = await fetch(`${API}/notifications`, { headers: authHeaders });
+      if (res.ok) setNotifications(await res.json());
+    } catch (_) {}
+  };
+
   useEffect(() => {
     loadIncidents();
+    loadNotifications();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -97,13 +106,14 @@ function TechnicianDashboard({ username, onLogout }) {
         <p className="sidebar-user">Technician: {username}</p>
         <button onClick={() => setActivePage('dashboard')}>Dashboard</button>
         <button onClick={() => { setActivePage('incidents'); loadIncidents(); }}>Incident Queue</button>
+        <button onClick={() => { setActivePage('notifications'); loadNotifications(); }}>Notifications{notifications.length > 0 ? ` (${notifications.length})` : ''}</button>
         <button className="logout-button" onClick={onLogout}>Logout</button>
       </aside>
 
       <main className="main-content">
         <header>
           <div>
-            <h1>{activePage === 'dashboard' ? 'Technician Dashboard' : 'Incident Queue'}</h1>
+            <h1>{activePage === 'dashboard' ? 'Technician Dashboard' : activePage === 'notifications' ? 'Notifications' : 'Incident Queue'}</h1>
             <p>Welcome back, {username}!</p>
           </div>
         </header>
@@ -199,6 +209,23 @@ function TechnicianDashboard({ username, onLogout }) {
                   </div>
                 );
               })
+            )}
+          </section>
+        )}
+
+        {activePage === 'notifications' && (
+          <section className="incident-section">
+            {notifications.length === 0 ? (
+              <div className="empty-state">
+                <h2>No notifications yet</h2>
+                <p>Notifications about incidents will appear here.</p>
+              </div>
+            ) : (
+              notifications.map((msg, i) => (
+                <div className="incident-card" key={i}>
+                  <p>{msg}</p>
+                </div>
+              ))
             )}
           </section>
         )}

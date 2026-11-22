@@ -66,6 +66,10 @@ function AdminDashboard({ username, onLogout }) {
   const [reclassifyCategory, setReclassifyCategory] = useState({});
   const [aiHelp, setAiHelp] = useState({});
   const [aiLoading, setAiLoading] = useState({});
+  const [recommendations, setRecommendations] = useState({});
+  const [recsLoading, setRecsLoading] = useState({});
+  const [assignmentStrategy, setAssignmentStrategy] = useState('LOAD');
+  const [strategyLoading, setStrategyLoading] = useState(false);
 
   // Refresh SLA countdowns every minute
   useEffect(() => {
@@ -92,10 +96,57 @@ function AdminDashboard({ username, onLogout }) {
     }
   };
 
+  const loadStrategy = async () => {
+    try {
+      const res = await fetch(`${API}/admin/assignment-strategy`, {
+        headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` },
+      });
+      if (res.ok) {
+        const data = await res.json();
+        setAssignmentStrategy(data.type);
+      }
+    } catch (_) {}
+  };
+
   useEffect(() => {
     loadIncidents();
+    loadStrategy();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  const changeStrategy = async (type) => {
+    setStrategyLoading(true);
+    try {
+      const res = await fetch(`${API}/admin/assignment-strategy?type=${type}`, {
+        method: 'POST',
+        headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` },
+      });
+      if (!res.ok) throw new Error('Failed to change strategy');
+      const data = await res.json();
+      setAssignmentStrategy(data.type);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setStrategyLoading(false);
+    }
+  };
+
+  const fetchRecommendations = async (incidentId) => {
+    setRecsLoading((prev) => ({ ...prev, [incidentId]: true }));
+    try {
+      const res = await fetch(`${API}/incidents/${incidentId}/recommendations`, {
+        headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` },
+      });
+      if (!res.ok) throw new Error('Failed to fetch recommendations');
+      const data = await res.json();
+      setRecommendations((prev) => ({ ...prev, [incidentId]: data }));
+    } catch (err) {
+      setRecommendations((prev) => ({ ...prev, [incidentId]: [] }));
+      setError(err.message);
+    } finally {
+      setRecsLoading((prev) => ({ ...prev, [incidentId]: false }));
+    }
+  };
 
   const ADMIN_NEXT = {
     NEW: { action: 'classify', to: 'CLASSIFIED' },
@@ -579,6 +630,38 @@ const averageResolutionMinutes = Math.floor(
               </button>
             </section>
 
+            {/* Assignment Strategy */}
+            <section className="incident-section" style={{ marginBottom: '25px' }}>
+              <h2>Assignment Strategy</h2>
+              <p style={{ marginBottom: '12px', color: '#64748b' }}>
+                Controls how technicians are assigned to incidents. <strong>{assignmentStrategy}</strong> is active.
+              </p>
+              <div style={{ display: 'flex', gap: '10px' }}>
+                <button
+                  onClick={() => changeStrategy('LOAD')}
+                  disabled={strategyLoading || assignmentStrategy === 'LOAD'}
+                  style={{
+                    background: assignmentStrategy === 'LOAD' ? '#2563eb' : '#e2e8f0',
+                    color: assignmentStrategy === 'LOAD' ? '#fff' : '#1e293b',
+                    border: 'none', padding: '10px 20px', borderRadius: '8px', cursor: 'pointer', fontWeight: 600,
+                  }}
+                >
+                  Load-Based
+                </button>
+                <button
+                  onClick={() => changeStrategy('SKILL')}
+                  disabled={strategyLoading || assignmentStrategy === 'SKILL'}
+                  style={{
+                    background: assignmentStrategy === 'SKILL' ? '#2563eb' : '#e2e8f0',
+                    color: assignmentStrategy === 'SKILL' ? '#fff' : '#1e293b',
+                    border: 'none', padding: '10px 20px', borderRadius: '8px', cursor: 'pointer', fontWeight: 600,
+                  }}
+                >
+                  Skill-Based
+                </button>
+              </div>
+            </section>
+
             {/* Recent Incidents */}
             <section className="incident-section">
               <h2>Recent Incidents</h2>
@@ -903,6 +986,45 @@ const averageResolutionMinutes = Math.floor(
                 <div style={{ background: '#f1f5f9', borderRadius: '8px', padding: '12px', marginTop: '10px', whiteSpace: 'pre-wrap', fontSize: '14px', color: '#1e293b' }}>
                   <strong>AI Suggestion:</strong>
                   <p style={{ margin: '6px 0 0' }}>{aiHelp[selectedIncident.id]}</p>
+                </div>
+              )}
+
+              <button
+                type="button"
+                onClick={() => fetchRecommendations(selectedIncident.id)}
+                disabled={recsLoading[selectedIncident.id]}
+                style={{ marginTop: '10px', background: '#0891b2', color: '#fff', border: 'none', padding: '8px 16px', borderRadius: '6px', cursor: 'pointer' }}
+              >
+                {recsLoading[selectedIncident.id] ? 'Loading...' : 'Recommend Technician'}
+              </button>
+
+              {recommendations[selectedIncident.id] && (
+                <div style={{ background: '#f1f5f9', borderRadius: '8px', padding: '12px', marginTop: '10px', fontSize: '14px', color: '#1e293b' }}>
+                  <strong>Recommended Technicians:</strong>
+                  {recommendations[selectedIncident.id].length === 0 ? (
+                    <p style={{ margin: '6px 0 0' }}>No technicians available.</p>
+                  ) : (
+                    <table style={{ width: '100%', marginTop: '8px', borderCollapse: 'collapse' }}>
+                      <thead>
+                        <tr style={{ textAlign: 'left', borderBottom: '1px solid #cbd5e1' }}>
+                          <th style={{ padding: '6px 8px' }}>Rank</th>
+                          <th style={{ padding: '6px 8px' }}>ID</th>
+                          <th style={{ padding: '6px 8px' }}>Name</th>
+                          <th style={{ padding: '6px 8px' }}>Active Incidents</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {recommendations[selectedIncident.id].map((rec, i) => (
+                          <tr key={rec.id} style={{ borderBottom: '1px solid #e2e8f0' }}>
+                            <td style={{ padding: '6px 8px' }}>{i + 1}</td>
+                            <td style={{ padding: '6px 8px' }}>{rec.id}</td>
+                            <td style={{ padding: '6px 8px' }}>{rec.name}</td>
+                            <td style={{ padding: '6px 8px' }}>{rec.activeIncidents}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  )}
                 </div>
               )}
             </div>

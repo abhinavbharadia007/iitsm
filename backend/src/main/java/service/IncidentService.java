@@ -18,7 +18,7 @@ import strategy.AssignmentStrategy;
 
 public class IncidentService {
     private final IncidentFactory factory;
-    private final AssignmentStrategy assignmentStrategy;
+    private AssignmentStrategy assignmentStrategy;
     private final List<Technician> team;
     private final IncidentEventPublisher publisher;
     private final IncidentRepository incidentRepository;
@@ -33,6 +33,14 @@ public class IncidentService {
         this.publisher = publisher;
         this.incidentRepository = incidentRepository;
         this.counter = incidentRepository.maxIdNumber();
+    }
+
+    public void setAssignmentStrategy(AssignmentStrategy strategy) {
+        this.assignmentStrategy = strategy;
+    }
+
+    public AssignmentStrategy getAssignmentStrategy() {
+        return this.assignmentStrategy;
     }
 
     public Incident report(IncidentRequest request, User reporter) {

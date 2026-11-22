@@ -19,6 +19,7 @@ import model.SlaPolicy;
 import model.Technician;
 import model.Urgency;
 import model.User;
+import observer.InAppNotificationChannel;
 import observer.IncidentEventPublisher;
 import repository.AuditRepository;
 import repository.CategoryRepository;
@@ -38,6 +39,7 @@ public class Backend {
     public final IncidentService incidentService;
     public final Map<String, Incident> live = new HashMap<>();
     public final List<Technician> team;
+    public final InAppNotificationChannel inAppNotifications = new InAppNotificationChannel();
 
     public Backend() {
         categories.add(new Category("NET", "Network"));
@@ -78,7 +80,8 @@ public class Backend {
         publisher.subscribe(new DbAuditObserver(new AuditRepository()));
         publisher.subscribe(new observer.NotificationObserver(List.of(
                 new observer.ConsoleNotificationChannel(),
-                new observer.EmailNotificationChannel(new observer.ExternalEmailClient(), "it-support@iitsm.com"))));
+                new observer.EmailNotificationChannel(new observer.ExternalEmailClient(), "it-support@iitsm.com"),
+                inAppNotifications)));
 
         incidentService = new IncidentService(
                 factory, new LoadBasedAssignmentStrategy(), team, publisher, incidents);

@@ -22,6 +22,8 @@ import model.User;
 import repository.IncidentRow;
 import service.DuplicateDetector;
 import service.TechnicianRecommender;
+import strategy.LoadBasedAssignmentStrategy;
+import strategy.SkillBasedAssignmentStrategy;
 
 import exception.InvalidInputException;
 
@@ -110,6 +112,31 @@ public class IncidentController {
         Incident created = backend.incidentService.report(request, reporter);
         backend.live.put(created.getId(), created);
         return backend.incidents.findById(created.getId());
+    }
+
+    @GetMapping("/notifications")
+    public List<String> notifications() {
+        List<String> inbox = backend.inAppNotifications.getInbox();
+        List<String> reversed = new ArrayList<>(inbox);
+        java.util.Collections.reverse(reversed);
+        return reversed;
+    }
+
+    @GetMapping("/admin/assignment-strategy")
+    public java.util.Map<String, String> getStrategy() {
+        String type = backend.incidentService.getAssignmentStrategy() instanceof SkillBasedAssignmentStrategy
+                ? "SKILL" : "LOAD";
+        return java.util.Map.of("type", type);
+    }
+
+    @PostMapping("/admin/assignment-strategy")
+    public java.util.Map<String, String> setStrategy(@RequestParam String type) {
+        switch (type.toUpperCase()) {
+            case "SKILL" -> backend.incidentService.setAssignmentStrategy(new SkillBasedAssignmentStrategy());
+            case "LOAD" -> backend.incidentService.setAssignmentStrategy(new LoadBasedAssignmentStrategy());
+            default -> throw new InvalidInputException("Unknown strategy type: " + type + ". Use SKILL or LOAD.");
+        }
+        return java.util.Map.of("type", type.toUpperCase());
     }
 
     @PostMapping("/incidents/check-duplicates")
