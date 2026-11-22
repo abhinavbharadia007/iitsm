@@ -65,6 +65,10 @@ function AdminDashboard({ username, onLogout }) {
   const [selectedIncident, setSelectedIncident] = useState(null);
   const [impactFilter, setImpactFilter] = useState('ALL');
   const [priorityFilter, setPriorityFilter] = useState('ALL');
+  const [categoryFilter, setCategoryFilter] = useState('ALL');
+  const [serviceFilter, setServiceFilter] = useState('ALL');
+  const [technicianFilter, setTechnicianFilter] = useState('ALL');
+  const [listIncidents, setListIncidents] = useState([]);
   const [sortOrder, setSortOrder] = useState('NEWEST');
   const [, setSlaClock] = useState(Date.now());
   const [reclassifyCategory, setReclassifyCategory] = useState({});
@@ -349,23 +353,57 @@ function AdminDashboard({ username, onLogout }) {
     }
   };
 
-  // Search, filter and sort incidents
-  const filteredIncidents = incidents
+  // Status, priority, category, service and technician are filtered by the backend
+  // (GET /incidents?...); search, impact and sort are applied on top of that result.
+  useEffect(() => {
+    if (activePage !== 'incidents') return undefined;
+    let cancelled = false;
+    const params = new URLSearchParams();
+    if (statusFilter !== 'ALL') params.set('status', statusFilter);
+    if (priorityFilter !== 'ALL') params.set('priority', priorityFilter);
+    if (categoryFilter !== 'ALL') params.set('categoryId', categoryFilter);
+    if (serviceFilter !== 'ALL') params.set('serviceId', serviceFilter);
+    if (technicianFilter !== 'ALL') params.set('technicianId', technicianFilter);
+    const query = params.toString();
+    (async () => {
+      try {
+        const res = await fetch(`${API}/incidents${query ? `?${query}` : ''}`, {
+          headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` },
+        });
+        if (!res.ok) throw new Error('Failed to load incidents');
+        const rows = await res.json();
+        if (!cancelled) setListIncidents(rows);
+      } catch (_) {
+        if (!cancelled) toast.error('Could not apply filters. Is the backend running?');
+      }
+    })();
+    return () => { cancelled = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activePage, statusFilter, priorityFilter, categoryFilter, serviceFilter, technicianFilter, incidents]);
+
+  const anyFilterActive = [statusFilter, priorityFilter, categoryFilter, serviceFilter, technicianFilter, impactFilter]
+    .some(f => f !== 'ALL') || searchTerm !== '';
+
+  const clearFilters = () => {
+    setStatusFilter('ALL');
+    setPriorityFilter('ALL');
+    setCategoryFilter('ALL');
+    setServiceFilter('ALL');
+    setTechnicianFilter('ALL');
+    setImpactFilter('ALL');
+    setSearchTerm('');
+  };
+
+  const filteredIncidents = listIncidents
     .filter(incident => {
       const matchesSearch =
         incident.id.toLowerCase().includes(searchTerm.toLowerCase()) ||
         incident.title.toLowerCase().includes(searchTerm.toLowerCase());
 
-      const matchesStatus =
-        statusFilter === 'ALL' || incident.status === statusFilter;
-
       const matchesImpact =
         impactFilter === 'ALL' || incident.impact === impactFilter;
 
-      const matchesPriority =
-        priorityFilter === 'ALL' || incident.priority === priorityFilter;
-
-      return matchesSearch && matchesStatus && matchesImpact && matchesPriority;
+      return matchesSearch && matchesImpact;
     })
     .sort((a, b) => {
       const dateA = new Date(a.createdAt);
@@ -903,6 +941,7 @@ const averageResolutionMinutes = Math.floor(
                 style={{ padding: '10px' }}
               >
                 <option value="ALL">All Statuses</option>
+                <option value="NEW">NEW</option>
                 <option value="CLASSIFIED">CLASSIFIED</option>
                 <option value="ASSIGNED">ASSIGNED</option>
                 <option value="ACKNOWLEDGED">ACKNOWLEDGED</option>
@@ -937,6 +976,40 @@ const averageResolutionMinutes = Math.floor(
               </select>
 
               <select
+                value={categoryFilter}
+                onChange={(e) => setCategoryFilter(e.target.value)}
+                style={{ padding: '10px' }}
+              >
+                <option value="ALL">All Categories</option>
+                <option value="NET">Network</option>
+                <option value="HW">Hardware</option>
+                <option value="SW">Software</option>
+                <option value="ACC">Access</option>
+              </select>
+
+              <select
+                value={serviceFilter}
+                onChange={(e) => setServiceFilter(e.target.value)}
+                style={{ padding: '10px' }}
+              >
+                <option value="ALL">All Services</option>
+                {Array.from({ length: 12 }, (_, i) => (
+                  <option key={i + 1} value={`SVC-${i + 1}`}>SVC-{i + 1}</option>
+                ))}
+              </select>
+
+              <select
+                value={technicianFilter}
+                onChange={(e) => setTechnicianFilter(e.target.value)}
+                style={{ padding: '10px' }}
+              >
+                <option value="ALL">All Technicians</option>
+                <option value="T1">T1 – Ravi</option>
+                <option value="T2">T2 – Mira</option>
+                <option value="T3">T3 – Sam</option>
+              </select>
+
+              <select
                 value={sortOrder}
                 onChange={(e) => setSortOrder(e.target.value)}
                 style={{ padding: '10px', width: '180px' }}
@@ -945,7 +1018,20 @@ const averageResolutionMinutes = Math.floor(
                 <option value="OLDEST">Oldest First</option>
               </select>
 
+              <button
+                type="button"
+                onClick={clearFilters}
+                disabled={!anyFilterActive}
+                style={{ padding: '10px 16px' }}
+              >
+                Clear filters
+              </button>
+
             </div>
+
+            <p style={{ color: 'var(--color-muted)', marginBottom: '12px' }}>
+              Showing {filteredIncidents.length} of {incidents.length} incidents
+            </p>
 
             {/* Incident List */}
             {filteredIncidents.length === 0 ? (
