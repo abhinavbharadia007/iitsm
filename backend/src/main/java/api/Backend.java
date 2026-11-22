@@ -32,6 +32,7 @@ import state.IncidentState;
 import strategy.LoadBasedAssignmentStrategy;
 import strategy.RuleBasedPriorityStrategy;
 
+@org.springframework.stereotype.Component
 public class Backend {
     public final CategoryRepository categories = new CategoryRepository();
     public final ServiceRepository services = new ServiceRepository();

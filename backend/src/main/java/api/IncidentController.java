@@ -37,9 +37,13 @@ public class IncidentController {
     public record CheckDuplicatesRequest(String description) {}
     public record DuplicateRec(String id, String title, String status) {}
 
-    private final Backend backend = new Backend();
+    private final Backend backend;
     private final TechnicianRecommender recommender = new TechnicianRecommender();
     private final DuplicateDetector detector = new DuplicateDetector(0.3);
+
+    public IncidentController(Backend backend) {
+        this.backend = backend;
+    }
 
     @GetMapping("/incidents")
     public List<IncidentRow> all(
@@ -70,34 +74,37 @@ public class IncidentController {
     }
 
     @PostMapping("/incidents/{id}/{action}")
-    public IncidentRow transition(@PathVariable String id, @PathVariable String action) {
+    public IncidentRow transition(@PathVariable String id, @PathVariable String action,
+                                  java.security.Principal principal) {
         Incident inc = backend.live.get(id);
         if (inc == null)
             inc = backend.rehydrate(id);
         if (inc == null)
             throw new InvalidInputException("Incident not loaded in this session: " + id);
+        String actor = principal.getName();
         switch (action) {
-            case "classify" -> backend.incidentService.classify(inc, "admin-1");
-            case "assign" -> backend.incidentService.assign(inc, "admin-1");
-            case "acknowledge" -> backend.incidentService.acknowledge(inc, "tech-1");
-            case "start" -> backend.incidentService.startWork(inc, "tech-1");
-            case "resolve" -> backend.incidentService.resolve(inc, "tech-1");
-            case "verify" -> backend.incidentService.verify(inc, "emp-1");
-            case "close" -> backend.incidentService.close(inc, "admin-1");
-            case "reopen" -> backend.incidentService.reopen(inc, "admin-1");
-            case "reassign" -> backend.incidentService.reassign(inc, "admin-1");
+            case "classify" -> backend.incidentService.classify(inc, actor);
+            case "assign" -> backend.incidentService.assign(inc, actor);
+            case "acknowledge" -> backend.incidentService.acknowledge(inc, actor);
+            case "start" -> backend.incidentService.startWork(inc, actor);
+            case "resolve" -> backend.incidentService.resolve(inc, actor);
+            case "verify" -> backend.incidentService.verify(inc, actor);
+            case "close" -> backend.incidentService.close(inc, actor);
+            case "reopen" -> backend.incidentService.reopen(inc, actor);
+            case "reassign" -> backend.incidentService.reassign(inc, actor);
             default -> throw new InvalidInputException("Unknown action: " + action);
         }
         return backend.incidents.findById(id);
     }
 
     @PostMapping("/incidents/{id}/reclassify")
-    public IncidentRow reclassify(@PathVariable String id, @RequestParam String categoryId) {
+    public IncidentRow reclassify(@PathVariable String id, @RequestParam String categoryId,
+                                  java.security.Principal principal) {
         Incident inc = backend.live.get(id);
         if (inc == null) inc = backend.rehydrate(id);
         if (inc == null) throw new InvalidInputException("Incident not found: " + id);
         Category cat = backend.categories.findById(categoryId);
-        backend.incidentService.reclassify(inc, cat, "admin-1");
+        backend.incidentService.reclassify(inc, cat, principal.getName());
         return backend.incidents.findById(id);
     }
 

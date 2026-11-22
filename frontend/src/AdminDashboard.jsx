@@ -76,6 +76,8 @@ function AdminDashboard({ username, onLogout }) {
   const [thresholds, setThresholds] = useState({ p1Threshold: 32, p2Threshold: 16, p3Threshold: 6, userBumpLimit: 50 });
   const [thresholdEdits, setThresholdEdits] = useState(null);
   const [thresholdSaving, setThresholdSaving] = useState(false);
+  const [slaLoadError, setSlaLoadError] = useState(false);
+  const [thresholdLoadError, setThresholdLoadError] = useState(false);
 
   // Refresh SLA countdowns every minute
   useEffect(() => {
@@ -115,31 +117,39 @@ function AdminDashboard({ username, onLogout }) {
   };
 
   const loadSlaConfig = async () => {
+    setSlaLoadError(false);
     try {
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 8000);
       const res = await fetch(`${API}/admin/sla`, {
         headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` },
+        signal: controller.signal,
       });
-      if (res.ok) {
-        const data = await res.json();
-        setSlaConfig(data);
-        const edits = {};
-        data.forEach(e => { edits[e.priority] = { responseMinutes: e.responseMinutes, resolutionMinutes: e.resolutionMinutes }; });
-        setSlaEdits(edits);
-      }
-    } catch (_) {}
+      clearTimeout(timeout);
+      if (!res.ok) { setSlaLoadError(true); return; }
+      const data = await res.json();
+      setSlaConfig(data);
+      const edits = {};
+      data.forEach(e => { edits[e.priority] = { responseMinutes: e.responseMinutes, resolutionMinutes: e.resolutionMinutes }; });
+      setSlaEdits(edits);
+    } catch (_) { setSlaLoadError(true); }
   };
 
   const loadThresholds = async () => {
+    setThresholdLoadError(false);
     try {
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 8000);
       const res = await fetch(`${API}/admin/priority-thresholds`, {
         headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` },
+        signal: controller.signal,
       });
-      if (res.ok) {
-        const data = await res.json();
-        setThresholds(data);
-        setThresholdEdits(data);
-      }
-    } catch (_) {}
+      clearTimeout(timeout);
+      if (!res.ok) { setThresholdLoadError(true); return; }
+      const data = await res.json();
+      setThresholds(data);
+      setThresholdEdits(data);
+    } catch (_) { setThresholdLoadError(true); }
   };
 
   const saveSla = async (priority) => {
@@ -1180,7 +1190,12 @@ const averageResolutionMinutes = Math.floor(
                 Configure response and resolution targets per priority. Changes apply to new incidents only.
               </p>
 
-              {slaConfig.length === 0 ? (
+              {slaLoadError ? (
+                <div style={{ color: '#dc2626', marginBottom: '12px' }}>
+                  <p>Couldn't load configuration.</p>
+                  <button onClick={loadSlaConfig} style={{ marginTop: '8px' }}>Retry</button>
+                </div>
+              ) : slaConfig.length === 0 ? (
                 <p>Loading SLA configuration...</p>
               ) : (
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '16px' }}>
@@ -1226,7 +1241,16 @@ const averageResolutionMinutes = Math.floor(
                 Priority = Impact x Urgency x BusinessCriticality. Score thresholds determine priority level. Must be ordered P1 &gt; P2 &gt; P3 &gt; 0. Changes apply to new incidents only.
               </p>
 
-              {thresholdEdits && (
+              {thresholdLoadError ? (
+                <div style={{ color: '#dc2626', marginBottom: '12px' }}>
+                  <p>Couldn't load thresholds.</p>
+                  <button onClick={loadThresholds} style={{ marginTop: '8px' }}>Retry</button>
+                </div>
+              ) : !thresholdEdits ? (
+                <p>Loading threshold configuration...</p>
+              ) : null}
+
+              {thresholdEdits && !thresholdLoadError && (
                 <div className="incident-card">
                   <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '16px' }}>
                     {[
