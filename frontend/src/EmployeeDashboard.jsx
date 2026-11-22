@@ -119,8 +119,8 @@ function EmployeeDashboard({ username, onLogout }) {
   const resolvedCount = incidents.filter((i) => i.status === 'RESOLVED').length;
 
   return (
-    <div className="employee-dashboard">
-      <aside className="employee-sidebar">
+    <div className="dashboard-container">
+      <aside className="sidebar">
         <h2>I-ITSM</h2>
         <p className="sidebar-user">Employee: {username}</p>
         <button onClick={() => setActivePage('dashboard')}>Dashboard</button>
@@ -129,8 +129,8 @@ function EmployeeDashboard({ username, onLogout }) {
         <button className="logout-button" onClick={onLogout}>Logout</button>
       </aside>
 
-      <main className="employee-main">
-        <header className="employee-header">
+      <main className="main-content">
+        <header>
           <div>
             <h1>
               {activePage === 'dashboard' && 'Employee Dashboard'}
@@ -146,12 +146,12 @@ function EmployeeDashboard({ username, onLogout }) {
 
         {activePage === 'dashboard' && (
           <section>
-            <div className="employee-stats">
+            <div className="stats-container">
               <div className="stat-card"><h3>{incidents.length}</h3><p>Total Incidents</p></div>
               <div className="stat-card"><h3>{openCount}</h3><p>Open Incidents</p></div>
               <div className="stat-card"><h3>{resolvedCount}</h3><p>Resolved Incidents</p></div>
             </div>
-            <div className="employee-welcome">
+            <div className="incident-section">
               <h2>How can we help you?</h2>
               <p>Facing an IT problem? Report it and our support team will help you resolve it.</p>
               <button onClick={() => setActivePage('report')}>Report New Incident →</button>
@@ -160,7 +160,7 @@ function EmployeeDashboard({ username, onLogout }) {
         )}
 
         {activePage === 'report' && (
-          <section className="incident-form-card">
+          <section className="incident-section">
             <h2>Incident Details</h2>
             <form onSubmit={handleSubmit}>
               <label>Incident Title</label>
@@ -222,7 +222,7 @@ function EmployeeDashboard({ username, onLogout }) {
         )}
 
         {activePage === 'incidents' && (
-          <section className="incident-list">
+          <section className="incident-section">
             {incidents.length === 0 ? (
               <div className="empty-state">
                 <h2>No incidents reported yet</h2>
@@ -231,7 +231,7 @@ function EmployeeDashboard({ username, onLogout }) {
               </div>
             ) : (
               incidents.map((incident) => (
-                <div className="incident-item" key={incident.id}>
+                <div className="incident-card" key={incident.id}>
                   <h3>{incident.title}</h3>
                   <p>
                     <strong>Priority: </strong>
@@ -254,7 +254,7 @@ function EmployeeDashboard({ username, onLogout }) {
         )}
 
         {activePage === 'details' && selectedIncident && (
-          <section className="incident-form-card">
+          <section className="incident-section">
             <h2>{selectedIncident.title}</h2>
             <p><strong>Incident ID:</strong> {selectedIncident.id}</p>
             <p><strong>Description:</strong> {selectedIncident.description}</p>

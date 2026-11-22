@@ -1037,6 +1037,44 @@ form button,
   }
 }
 
+/* Employee / Technician sidebar extras */
+
+.sidebar-user {
+  color: #cbd5e1;
+  font-size: 13px;
+  margin-bottom: 25px;
+}
+
+.logout-button {
+  margin-top: auto;
+}
+
+.empty-state {
+  text-align: center;
+  padding: 40px 20px;
+  color: #64748b;
+}
+
+.empty-state h2 {
+  color: #172554;
+  margin-bottom: 10px;
+}
+
+.empty-state button {
+  margin-top: 16px;
+  background: #2563eb;
+  color: white;
+  border: none;
+  padding: 12px 20px;
+  border-radius: 8px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.empty-state button:hover {
+  background: #1d4ed8;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

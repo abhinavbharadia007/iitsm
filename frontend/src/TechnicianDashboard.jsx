@@ -91,8 +91,8 @@ function TechnicianDashboard({ username, onLogout }) {
   const countImpact = (v) => incidents.filter((i) => i.impact === v).length;
 
   return (
-    <div className="employee-dashboard">
-      <aside className="employee-sidebar">
+    <div className="dashboard-container">
+      <aside className="sidebar">
         <h2>I-ITSM</h2>
         <p className="sidebar-user">Technician: {username}</p>
         <button onClick={() => setActivePage('dashboard')}>Dashboard</button>
@@ -100,8 +100,8 @@ function TechnicianDashboard({ username, onLogout }) {
         <button className="logout-button" onClick={onLogout}>Logout</button>
       </aside>
 
-      <main className="employee-main">
-        <header className="employee-header">
+      <main className="main-content">
+        <header>
           <div>
             <h1>{activePage === 'dashboard' ? 'Technician Dashboard' : 'Incident Queue'}</h1>
             <p>Welcome back, {username}!</p>
@@ -112,13 +112,13 @@ function TechnicianDashboard({ username, onLogout }) {
 
         {activePage === 'dashboard' && (
           <section>
-            <div className="employee-stats">
+            <div className="stats-container">
               <div className="stat-card"><h3>{total}</h3><p>Total Incidents</p></div>
               <div className="stat-card"><h3>{pending}</h3><p>Pending</p></div>
               <div className="stat-card"><h3>{completed}</h3><p>Completed</p></div>
             </div>
 
-            <div className="employee-welcome">
+            <div className="incident-section">
               <h2>Technician Portal</h2>
               <p>View reported incidents and advance them through the resolution lifecycle.</p>
               <button onClick={() => setActivePage('incidents')}>View Incident Queue →</button>
@@ -137,7 +137,7 @@ function TechnicianDashboard({ username, onLogout }) {
         )}
 
         {activePage === 'incidents' && (
-          <section className="incident-list">
+          <section className="incident-section">
             {incidents.length === 0 ? (
               <div className="empty-state">
                 <h2>No incidents in the queue</h2>
@@ -149,7 +149,7 @@ function TechnicianDashboard({ username, onLogout }) {
                 const note = STATUS_NOTE[incident.status];
                 const currentIndex = STATUS_STEPS.indexOf(incident.status);
                 return (
-                  <div className="incident-item" key={incident.id}>
+                  <div className="incident-card" key={incident.id}>
                     <h3>{incident.title}</h3>
                     <p>
                       <strong>Priority: </strong>
