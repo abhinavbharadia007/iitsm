@@ -126,17 +126,41 @@ public class IncidentController {
     @PostMapping("/incidents")
     public IncidentRow create(@RequestBody CreateIncidentRequest body,
                               java.security.Principal principal) {
+        requireText(body.title(), "title");
+        requireText(body.description(), "description");
+        requireText(body.serviceId(), "serviceId");
+        requireText(body.categoryId(), "categoryId");
+        if (body.affectedUsers() < 1)
+            throw new InvalidInputException("affectedUsers must be at least 1");
+        Impact impact = parseEnum(Impact.class, body.impact(), "impact");
+        Urgency urgency = parseEnum(Urgency.class, body.urgency(), "urgency");
+
         Service service = backend.services.findById(body.serviceId());
         Category category = backend.categories.findById(body.categoryId());
         IncidentRequest request = new IncidentRequest(
                 body.description(), body.title(), service, category,
-                Impact.valueOf(body.impact()), Urgency.valueOf(body.urgency()), body.affectedUsers());
+                impact, urgency, body.affectedUsers());
 
         String username = principal.getName();
         User reporter = new Employee(username, username, username + "@iitsm.com");
         Incident created = backend.incidentService.report(request, reporter);
         backend.live.put(created.getId(), created);
         return backend.incidents.findById(created.getId());
+    }
+
+    private static void requireText(String value, String field) {
+        if (value == null || value.isBlank())
+            throw new InvalidInputException(field + " is required");
+    }
+
+    private static <E extends Enum<E>> E parseEnum(Class<E> type, String value, String field) {
+        requireText(value, field);
+        try {
+            return Enum.valueOf(type, value.trim().toUpperCase());
+        } catch (IllegalArgumentException e) {
+            throw new InvalidInputException("Invalid " + field + ": " + value
+                    + ". Allowed values: " + java.util.Arrays.toString(type.getEnumConstants()));
+        }
     }
 
     @GetMapping("/notifications")
