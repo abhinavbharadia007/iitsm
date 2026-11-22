@@ -45,14 +45,31 @@ function EmployeeDashboard({ username, onLogout }) {
     } catch (_) {}
   };
 
+  const [services, setServices] = useState([]);
+  const [categories, setCategories] = useState([]);
+
+  const loadCatalog = async () => {
+    try {
+      const [svcRes, catRes] = await Promise.all([
+        fetch(`${API}/services`),
+        fetch(`${API}/categories`),
+      ]);
+      if (!svcRes.ok || !catRes.ok) throw new Error('catalog');
+      setServices(await svcRes.json());
+      setCategories(await catRes.json());
+    } catch (_) {
+      toast.error('Could not load services and categories.');
+    }
+  };
+
   useEffect(() => {
     loadIncidents();
     loadNotifications();
+    loadCatalog();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const categoryLabels = { HW: 'Hardware', SW: 'Software', NET: 'Network', ACC: 'Access' };
-  const getCategoryName = (c) => categoryLabels[c] || c;
+  const getCategoryName = (id) => categories.find((c) => c.id === id)?.name || id;
 
   const [form, setForm] = useState({
     title: '',
@@ -326,10 +343,9 @@ function EmployeeDashboard({ username, onLogout }) {
               <label>Category</label>
               <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
                 <select name="category" value={form.category} onChange={handleChange} style={{ flex: 1 }}>
-                  <option value="HW">Hardware</option>
-                  <option value="SW">Software</option>
-                  <option value="NET">Network</option>
-                  <option value="ACC">Access</option>
+                  {categories.map((c) => (
+                    <option key={c.id} value={c.id}>{c.name}</option>
+                  ))}
                 </select>
                 <button
                   type="button"
@@ -341,11 +357,11 @@ function EmployeeDashboard({ username, onLogout }) {
                 </button>
               </div>
 
-              <label>Service ID</label>
+              <label>Service</label>
               <select name="serviceId" value={form.serviceId} onChange={handleChange} required>
                 <option value="">Select a Service</option>
-                {Array.from({ length: 12 }, (_, index) => (
-                  <option key={index + 1} value={`SVC-${index + 1}`}>SVC-{index + 1}</option>
+                {services.map((s) => (
+                  <option key={s.id} value={s.id}>{s.name}</option>
                 ))}
               </select>
 

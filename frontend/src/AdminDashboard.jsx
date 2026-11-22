@@ -123,6 +123,21 @@ function AdminDashboard({ username, onLogout }) {
     } catch (_) {}
   };
 
+  const [catalog, setCatalog] = useState({ services: [], categories: [] });
+
+  const loadCatalog = async () => {
+    try {
+      const [svcRes, catRes] = await Promise.all([
+        fetch(`${API}/services`),
+        fetch(`${API}/categories`),
+      ]);
+      if (!svcRes.ok || !catRes.ok) throw new Error('catalog');
+      setCatalog({ services: await svcRes.json(), categories: await catRes.json() });
+    } catch (_) {
+      toast.error('Could not load services and categories.');
+    }
+  };
+
   const loadStrategy = async () => {
     try {
       const res = await fetch(`${API}/admin/assignment-strategy`, {
@@ -224,6 +239,7 @@ function AdminDashboard({ username, onLogout }) {
   useEffect(() => {
     loadIncidents();
     loadNotifications();
+    loadCatalog();
     loadStrategy();
     loadSlaConfig();
     loadThresholds();
@@ -981,10 +997,9 @@ const averageResolutionMinutes = Math.floor(
                 style={{ padding: '10px' }}
               >
                 <option value="ALL">All Categories</option>
-                <option value="NET">Network</option>
-                <option value="HW">Hardware</option>
-                <option value="SW">Software</option>
-                <option value="ACC">Access</option>
+                {catalog.categories.map(c => (
+                  <option key={c.id} value={c.id}>{c.name}</option>
+                ))}
               </select>
 
               <select
@@ -993,8 +1008,8 @@ const averageResolutionMinutes = Math.floor(
                 style={{ padding: '10px' }}
               >
                 <option value="ALL">All Services</option>
-                {Array.from({ length: 12 }, (_, i) => (
-                  <option key={i + 1} value={`SVC-${i + 1}`}>SVC-{i + 1}</option>
+                {catalog.services.map(s => (
+                  <option key={s.id} value={s.id}>{s.name}</option>
                 ))}
               </select>
 
@@ -1004,9 +1019,9 @@ const averageResolutionMinutes = Math.floor(
                 style={{ padding: '10px' }}
               >
                 <option value="ALL">All Technicians</option>
-                <option value="T1">T1 – Ravi</option>
-                <option value="T2">T2 – Mira</option>
-                <option value="T3">T3 – Sam</option>
+                <option value="T1">Ravi</option>
+                <option value="T2">Mira</option>
+                <option value="T3">Sam</option>
               </select>
 
               <select
