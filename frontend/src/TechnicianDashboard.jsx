@@ -24,6 +24,8 @@ function TechnicianDashboard({ username, onLogout }) {
   const [activePage, setActivePage] = useState('dashboard');
   const [incidents, setIncidents] = useState([]);
   const [error, setError] = useState('');
+  const [aiHelp, setAiHelp] = useState({});
+  const [aiLoading, setAiLoading] = useState({});
 
   const token = localStorage.getItem('token');
   const authHeaders = { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` };
@@ -58,6 +60,24 @@ function TechnicianDashboard({ username, onLogout }) {
       await loadIncidents();
     } catch (err) {
       setError(err.message);
+    }
+  };
+
+  const suggestResolution = async (incident) => {
+    setAiLoading((prev) => ({ ...prev, [incident.id]: true }));
+    try {
+      const res = await fetch(`${API}/ai/suggest-resolution`, {
+        method: 'POST',
+        headers: authHeaders,
+        body: JSON.stringify({ title: incident.title, description: incident.description }),
+      });
+      if (!res.ok) throw new Error('AI suggestion failed');
+      const data = await res.json();
+      setAiHelp((prev) => ({ ...prev, [incident.id]: data.suggestion }));
+    } catch (err) {
+      setAiHelp((prev) => ({ ...prev, [incident.id]: 'Could not get AI suggestion.' }));
+    } finally {
+      setAiLoading((prev) => ({ ...prev, [incident.id]: false }));
     }
   };
 
@@ -152,6 +172,22 @@ function TechnicianDashboard({ username, onLogout }) {
                         </div>
                       ))}
                     </div>
+
+                    <button
+                      type="button"
+                      onClick={() => suggestResolution(incident)}
+                      disabled={aiLoading[incident.id]}
+                      style={{ marginBottom: '8px', background: '#7c3aed' }}
+                    >
+                      {aiLoading[incident.id] ? 'Getting AI Help...' : 'AI Suggest Resolution'}
+                    </button>
+
+                    {aiHelp[incident.id] && (
+                      <div style={{ background: '#f1f5f9', borderRadius: '8px', padding: '12px', marginBottom: '8px', whiteSpace: 'pre-wrap', fontSize: '14px', color: '#1e293b' }}>
+                        <strong>AI Suggestion:</strong>
+                        <p style={{ margin: '6px 0 0' }}>{aiHelp[incident.id]}</p>
+                      </div>
+                    )}
 
                     {next ? (
                       <button onClick={() => advance(incident.id, next.action)}>

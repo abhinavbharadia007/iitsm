@@ -16,4 +16,11 @@ public class AiController {
     public Map<String, String> classify(@RequestBody Map<String, String> body) {
         return Map.of("category", ai.classify(body.getOrDefault("description", "")));
     }
+
+    @PostMapping("/ai/suggest-resolution")
+    public Map<String, String> suggestResolution(@RequestBody Map<String, String> body) {
+        return Map.of("suggestion", ai.suggestResolution(
+            body.getOrDefault("title", ""),
+            body.getOrDefault("description", "")));
+    }
 }

@@ -25,6 +25,20 @@ public class AiTriageService {
         return keywordClassify(description);
     }
 
+    public String suggestResolution(String title, String description) {
+        if (gemini.isConfigured()) {
+            try {
+                String prompt = "You are an experienced IT support engineer. "
+                    + "Give concise step-by-step troubleshooting for this incident, "
+                    + "max 5 short steps.\n\nTitle: " + title + "\nDescription: " + description;
+                return gemini.ask(prompt);
+            } catch (Exception e) {
+                System.out.println("[AI] suggestResolution fell back: " + e.getMessage());
+            }
+        }
+        return "No AI suggestion available — follow standard triage for this category.";
+    }
+
     private String keywordClassify(String text) {
         String t = text == null ? "" : text.toLowerCase();
         if (t.contains("password") || t.contains("login") || t.contains("access") || t.contains("account")) return "ACC";

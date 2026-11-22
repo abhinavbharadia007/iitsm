@@ -64,6 +64,8 @@ function AdminDashboard({ username, onLogout }) {
   const [sortOrder, setSortOrder] = useState('NEWEST');
   const [, setSlaClock] = useState(Date.now());
   const [reclassifyCategory, setReclassifyCategory] = useState({});
+  const [aiHelp, setAiHelp] = useState({});
+  const [aiLoading, setAiLoading] = useState({});
 
   // Refresh SLA countdowns every minute
   useEffect(() => {
@@ -123,6 +125,24 @@ function AdminDashboard({ username, onLogout }) {
       await loadIncidents();
     } catch (err) {
       setError(err.message);
+    }
+  };
+
+  const suggestResolution = async (incident) => {
+    setAiLoading((prev) => ({ ...prev, [incident.id]: true }));
+    try {
+      const res = await fetch(`${API}/ai/suggest-resolution`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${localStorage.getItem('token')}` },
+        body: JSON.stringify({ title: incident.title, description: incident.description }),
+      });
+      if (!res.ok) throw new Error('AI suggestion failed');
+      const data = await res.json();
+      setAiHelp((prev) => ({ ...prev, [incident.id]: data.suggestion }));
+    } catch (err) {
+      setAiHelp((prev) => ({ ...prev, [incident.id]: 'Could not get AI suggestion.' }));
+    } finally {
+      setAiLoading((prev) => ({ ...prev, [incident.id]: false }));
     }
   };
 
@@ -869,6 +889,22 @@ const averageResolutionMinutes = Math.floor(
               <p><strong>Status:</strong> {selectedIncident.status}</p>
               <p><strong>Assigned:</strong> {selectedIncident.assignedTechnicianId || 'Not assigned'}</p>
               <p><strong>Created:</strong> {new Date(selectedIncident.createdAt).toLocaleString()}</p>
+
+              <button
+                type="button"
+                onClick={() => suggestResolution(selectedIncident)}
+                disabled={aiLoading[selectedIncident.id]}
+                style={{ marginTop: '12px', background: '#7c3aed', color: '#fff', border: 'none', padding: '8px 16px', borderRadius: '6px', cursor: 'pointer' }}
+              >
+                {aiLoading[selectedIncident.id] ? 'Getting AI Help...' : 'AI Suggest Resolution'}
+              </button>
+
+              {aiHelp[selectedIncident.id] && (
+                <div style={{ background: '#f1f5f9', borderRadius: '8px', padding: '12px', marginTop: '10px', whiteSpace: 'pre-wrap', fontSize: '14px', color: '#1e293b' }}>
+                  <strong>AI Suggestion:</strong>
+                  <p style={{ margin: '6px 0 0' }}>{aiHelp[selectedIncident.id]}</p>
+                </div>
+              )}
             </div>
           </div>
         )}
