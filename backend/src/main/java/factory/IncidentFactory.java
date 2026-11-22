@@ -16,6 +16,9 @@ public class IncidentFactory {
     private final Map<Priority, SlaPolicy> policies;
     private final PriorityStrategy priorityStrategy;
 
+    public Map<Priority, SlaPolicy> getPolicies() { return policies; }
+    public PriorityStrategy getPriorityStrategy() { return priorityStrategy; }
+
     public IncidentFactory(Map<Priority, SlaPolicy> policies, PriorityStrategy priorityStrategy) {
         if (policies == null)
             throw new InvalidInputException("SLA policies are required");

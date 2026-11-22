@@ -70,6 +70,12 @@ function AdminDashboard({ username, onLogout }) {
   const [recsLoading, setRecsLoading] = useState({});
   const [assignmentStrategy, setAssignmentStrategy] = useState('LOAD');
   const [strategyLoading, setStrategyLoading] = useState(false);
+  const [slaConfig, setSlaConfig] = useState([]);
+  const [slaEdits, setSlaEdits] = useState({});
+  const [slaSaving, setSlaSaving] = useState(false);
+  const [thresholds, setThresholds] = useState({ p1Threshold: 32, p2Threshold: 16, p3Threshold: 6, userBumpLimit: 50 });
+  const [thresholdEdits, setThresholdEdits] = useState(null);
+  const [thresholdSaving, setThresholdSaving] = useState(false);
 
   // Refresh SLA countdowns every minute
   useEffect(() => {
@@ -108,9 +114,87 @@ function AdminDashboard({ username, onLogout }) {
     } catch (_) {}
   };
 
+  const loadSlaConfig = async () => {
+    try {
+      const res = await fetch(`${API}/admin/sla`, {
+        headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` },
+      });
+      if (res.ok) {
+        const data = await res.json();
+        setSlaConfig(data);
+        const edits = {};
+        data.forEach(e => { edits[e.priority] = { responseMinutes: e.responseMinutes, resolutionMinutes: e.resolutionMinutes }; });
+        setSlaEdits(edits);
+      }
+    } catch (_) {}
+  };
+
+  const loadThresholds = async () => {
+    try {
+      const res = await fetch(`${API}/admin/priority-thresholds`, {
+        headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` },
+      });
+      if (res.ok) {
+        const data = await res.json();
+        setThresholds(data);
+        setThresholdEdits(data);
+      }
+    } catch (_) {}
+  };
+
+  const saveSla = async (priority) => {
+    setSlaSaving(true);
+    setError('');
+    try {
+      const edit = slaEdits[priority];
+      const res = await fetch(`${API}/admin/sla`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${localStorage.getItem('token')}` },
+        body: JSON.stringify({ priority, responseMinutes: Number(edit.responseMinutes), resolutionMinutes: Number(edit.resolutionMinutes) }),
+      });
+      if (!res.ok) {
+        const msg = await res.json().catch(() => ({}));
+        throw new Error(msg.error || 'Failed to update SLA');
+      }
+      await loadSlaConfig();
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setSlaSaving(false);
+    }
+  };
+
+  const saveThresholds = async () => {
+    setThresholdSaving(true);
+    setError('');
+    try {
+      const res = await fetch(`${API}/admin/priority-thresholds`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${localStorage.getItem('token')}` },
+        body: JSON.stringify({
+          p1Threshold: Number(thresholdEdits.p1Threshold),
+          p2Threshold: Number(thresholdEdits.p2Threshold),
+          p3Threshold: Number(thresholdEdits.p3Threshold),
+          userBumpLimit: Number(thresholdEdits.userBumpLimit),
+        }),
+      });
+      if (!res.ok) {
+        const msg = await res.json().catch(() => ({}));
+        throw new Error(msg.error || 'Failed to update thresholds');
+      }
+      await loadThresholds();
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setThresholdSaving(false);
+    }
+  };
+
   useEffect(() => {
     loadIncidents();
     loadStrategy();
+    loadSlaConfig();
+    loadThresholds();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -442,6 +526,10 @@ const averageResolutionMinutes = Math.floor(
           SLA Monitoring
         </button>
 
+        <button onClick={() => { setActivePage('settings'); loadSlaConfig(); loadThresholds(); }}>
+          Settings
+        </button>
+
         <button onClick={onLogout}>
           Logout
         </button>
@@ -458,6 +546,8 @@ const averageResolutionMinutes = Math.floor(
               ? 'All Incidents'
               : activePage === 'sla'
               ? 'SLA Monitoring'
+              : activePage === 'settings'
+              ? 'Admin Settings'
               : 'Users Management'}
           </h1>
 
@@ -1079,6 +1169,95 @@ const averageResolutionMinutes = Math.floor(
             ))}
 
           </section>
+        )}
+
+        {/* ADMIN SETTINGS */}
+        {activePage === 'settings' && (
+          <>
+            <section className="incident-section">
+              <h2>SLA Policies</h2>
+              <p style={{ color: '#64748b', marginBottom: '16px' }}>
+                Configure response and resolution targets per priority. Changes apply to new incidents only.
+              </p>
+
+              {slaConfig.length === 0 ? (
+                <p>Loading SLA configuration...</p>
+              ) : (
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '16px' }}>
+                  {slaConfig.map(entry => (
+                    <div className="incident-card" key={entry.priority}>
+                      <h3>{entry.priority}</h3>
+                      <label style={{ display: 'block', marginBottom: '8px' }}>
+                        <span style={{ fontWeight: 600, fontSize: '13px', color: '#475569' }}>Response (minutes)</span>
+                        <input
+                          type="number"
+                          min="1"
+                          value={slaEdits[entry.priority]?.responseMinutes ?? entry.responseMinutes}
+                          onChange={(e) => setSlaEdits(prev => ({ ...prev, [entry.priority]: { ...prev[entry.priority], responseMinutes: e.target.value } }))}
+                          style={{ width: '100%', padding: '8px', marginTop: '4px', borderRadius: '6px', border: '1px solid #cbd5e1' }}
+                        />
+                      </label>
+                      <label style={{ display: 'block', marginBottom: '12px' }}>
+                        <span style={{ fontWeight: 600, fontSize: '13px', color: '#475569' }}>Resolution (minutes)</span>
+                        <input
+                          type="number"
+                          min="1"
+                          value={slaEdits[entry.priority]?.resolutionMinutes ?? entry.resolutionMinutes}
+                          onChange={(e) => setSlaEdits(prev => ({ ...prev, [entry.priority]: { ...prev[entry.priority], resolutionMinutes: e.target.value } }))}
+                          style={{ width: '100%', padding: '8px', marginTop: '4px', borderRadius: '6px', border: '1px solid #cbd5e1' }}
+                        />
+                      </label>
+                      <button
+                        onClick={() => saveSla(entry.priority)}
+                        disabled={slaSaving}
+                        style={{ width: '100%' }}
+                      >
+                        {slaSaving ? 'Saving...' : 'Save'}
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </section>
+
+            <section className="incident-section" style={{ marginTop: '24px' }}>
+              <h2>Priority Score Thresholds</h2>
+              <p style={{ color: '#64748b', marginBottom: '16px' }}>
+                Priority = Impact x Urgency x BusinessCriticality. Score thresholds determine priority level. Must be ordered P1 &gt; P2 &gt; P3 &gt; 0. Changes apply to new incidents only.
+              </p>
+
+              {thresholdEdits && (
+                <div className="incident-card">
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '16px' }}>
+                    {[
+                      { key: 'p1Threshold', label: 'P1 Threshold (Critical)' },
+                      { key: 'p2Threshold', label: 'P2 Threshold (High)' },
+                      { key: 'p3Threshold', label: 'P3 Threshold (Medium)' },
+                      { key: 'userBumpLimit', label: 'User Bump Limit' },
+                    ].map(({ key, label }) => (
+                      <label key={key} style={{ display: 'block' }}>
+                        <span style={{ fontWeight: 600, fontSize: '13px', color: '#475569' }}>{label}</span>
+                        <input
+                          type="number"
+                          min="1"
+                          value={thresholdEdits[key]}
+                          onChange={(e) => setThresholdEdits(prev => ({ ...prev, [key]: e.target.value }))}
+                          style={{ width: '100%', padding: '8px', marginTop: '4px', borderRadius: '6px', border: '1px solid #cbd5e1' }}
+                        />
+                      </label>
+                    ))}
+                  </div>
+                  <button
+                    onClick={saveThresholds}
+                    disabled={thresholdSaving}
+                    style={{ marginTop: '16px' }}
+                  >
+                    {thresholdSaving ? 'Saving...' : 'Save Thresholds'}
+                  </button>
+                </div>
+              )}
+            </section>
+          </>
         )}
 
       </main>

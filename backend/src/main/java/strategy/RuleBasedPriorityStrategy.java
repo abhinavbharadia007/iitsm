@@ -7,10 +7,20 @@ import model.Urgency;
 
 public class RuleBasedPriorityStrategy implements PriorityStrategy {
 
-    private static final int P1_THRESHOLD = 32;
-    private static final int P2_THRESHOLD = 16;
-    private static final int P3_THRESHOLD = 6;
-    private static final int USER_BUMP_LIMIT = 50;
+    private int p1Threshold = 32;
+    private int p2Threshold = 16;
+    private int p3Threshold = 6;
+    private int userBumpLimit = 50;
+
+    public int getP1Threshold() { return p1Threshold; }
+    public int getP2Threshold() { return p2Threshold; }
+    public int getP3Threshold() { return p3Threshold; }
+    public int getUserBumpLimit() { return userBumpLimit; }
+
+    public void setP1Threshold(int v) { this.p1Threshold = v; }
+    public void setP2Threshold(int v) { this.p2Threshold = v; }
+    public void setP3Threshold(int v) { this.p3Threshold = v; }
+    public void setUserBumpLimit(int v) { this.userBumpLimit = v; }
 
 
     @Override
@@ -26,11 +36,11 @@ public class RuleBasedPriorityStrategy implements PriorityStrategy {
     private Priority basePriority(Impact impact, Urgency urgency, BusinessCriticality criticality)
     {
         int score = impact.getWeight()*urgency.getWeight()*criticality.getWeight();
-        if(score >= P1_THRESHOLD)
+        if(score >= p1Threshold)
             return Priority.P1;
-        else if( score >= P2_THRESHOLD && score < P1_THRESHOLD)
+        else if( score >= p2Threshold && score < p1Threshold)
             return Priority.P2;
-        else if (score >= P3_THRESHOLD && score < P2_THRESHOLD)
+        else if (score >= p3Threshold && score < p2Threshold)
             return Priority.P3;
         else
             return Priority.P4;
@@ -49,7 +59,7 @@ public class RuleBasedPriorityStrategy implements PriorityStrategy {
 
     private Priority applyUserBump(Priority result, int affectedUsers)
     {
-        if(affectedUsers >= USER_BUMP_LIMIT && result.ordinal() > 0)
+        if(affectedUsers >= userBumpLimit && result.ordinal() > 0)
         {
             return Priority.values()[result.ordinal() - 1];
         }

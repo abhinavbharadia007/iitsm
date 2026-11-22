@@ -15,7 +15,9 @@ import model.Employee;
 import model.Impact;
 import model.Incident;
 import model.IncidentRequest;
+import model.Priority;
 import model.Service;
+import model.SlaPolicy;
 import model.Technician;
 import model.Urgency;
 import model.User;
@@ -23,6 +25,7 @@ import repository.IncidentRow;
 import service.DuplicateDetector;
 import service.TechnicianRecommender;
 import strategy.LoadBasedAssignmentStrategy;
+import strategy.RuleBasedPriorityStrategy;
 import strategy.SkillBasedAssignmentStrategy;
 
 import exception.InvalidInputException;
@@ -157,5 +160,58 @@ public class IncidentController {
         return matches.stream()
                 .map(m -> new DuplicateRec(m.getId(), m.getTitle(), m.getStatus()))
                 .toList();
+    }
+
+    // ── Admin-configurable SLA policies ──
+
+    public record SlaConfigEntry(String priority, int responseMinutes, int resolutionMinutes) {}
+    public record UpdateSlaRequest(String priority, int responseMinutes, int resolutionMinutes) {}
+
+    @GetMapping("/admin/sla")
+    public List<SlaConfigEntry> getSlaConfig() {
+        java.util.Map<Priority, SlaPolicy> policies = backend.incidentService.getFactory().getPolicies();
+        return policies.values().stream()
+                .map(p -> new SlaConfigEntry(p.getPriority().name(), p.getResponseMinutes(), p.getResolutionMinutes()))
+                .sorted(java.util.Comparator.comparing(SlaConfigEntry::priority))
+                .toList();
+    }
+
+    @PostMapping("/admin/sla")
+    public SlaConfigEntry updateSla(@RequestBody UpdateSlaRequest body) {
+        Priority p;
+        try { p = Priority.valueOf(body.priority()); }
+        catch (IllegalArgumentException e) { throw new InvalidInputException("Invalid priority: " + body.priority()); }
+        if (body.responseMinutes() <= 0 || body.resolutionMinutes() <= 0)
+            throw new InvalidInputException("SLA targets must be positive");
+        if (body.resolutionMinutes() < body.responseMinutes())
+            throw new InvalidInputException("Resolution target cannot be shorter than response target");
+        SlaPolicy updated = new SlaPolicy(p, body.responseMinutes(), body.resolutionMinutes());
+        backend.incidentService.getFactory().getPolicies().put(p, updated);
+        return new SlaConfigEntry(p.name(), body.responseMinutes(), body.resolutionMinutes());
+    }
+
+    // ── Admin-configurable priority thresholds ──
+
+    public record ThresholdsResponse(int p1Threshold, int p2Threshold, int p3Threshold, int userBumpLimit) {}
+    public record UpdateThresholdsRequest(int p1Threshold, int p2Threshold, int p3Threshold, int userBumpLimit) {}
+
+    @GetMapping("/admin/priority-thresholds")
+    public ThresholdsResponse getThresholds() {
+        RuleBasedPriorityStrategy s = (RuleBasedPriorityStrategy) backend.incidentService.getFactory().getPriorityStrategy();
+        return new ThresholdsResponse(s.getP1Threshold(), s.getP2Threshold(), s.getP3Threshold(), s.getUserBumpLimit());
+    }
+
+    @PostMapping("/admin/priority-thresholds")
+    public ThresholdsResponse updateThresholds(@RequestBody UpdateThresholdsRequest body) {
+        if (body.p1Threshold() <= body.p2Threshold() || body.p2Threshold() <= body.p3Threshold() || body.p3Threshold() <= 0)
+            throw new InvalidInputException("Thresholds must be positive and ordered: P1 > P2 > P3 > 0");
+        if (body.userBumpLimit() <= 0)
+            throw new InvalidInputException("User bump limit must be positive");
+        RuleBasedPriorityStrategy s = (RuleBasedPriorityStrategy) backend.incidentService.getFactory().getPriorityStrategy();
+        s.setP1Threshold(body.p1Threshold());
+        s.setP2Threshold(body.p2Threshold());
+        s.setP3Threshold(body.p3Threshold());
+        s.setUserBumpLimit(body.userBumpLimit());
+        return new ThresholdsResponse(s.getP1Threshold(), s.getP2Threshold(), s.getP3Threshold(), s.getUserBumpLimit());
     }
 }

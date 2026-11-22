@@ -43,6 +43,10 @@ public class IncidentService {
         return this.assignmentStrategy;
     }
 
+    public IncidentFactory getFactory() {
+        return this.factory;
+    }
+
     public Incident report(IncidentRequest request, User reporter) {
         String id = "INC" + (++counter);
         Incident incident = factory.create(id, request, reporter);
