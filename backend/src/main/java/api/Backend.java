@@ -75,7 +75,11 @@ public class Backend {
                 new Technician("T2", "Mira", "mira@corp.com",
                         Set.of(categories.findById("NET"), categories.findById("SW")), 5),
                 new Technician("T3", "Sam", "sam@corp.com",
-                        Set.of(categories.findById("HW"), categories.findById("ACC")), 5));
+                        Set.of(categories.findById("HW"), categories.findById("ACC")), 5),
+                new Technician("T4", "Amit", "amit@corp.com",
+                        Set.of(categories.findById("SW"), categories.findById("ACC")), 5),
+                new Technician("T5", "Neha", "neha@corp.com",
+                        Set.of(categories.findById("HW"), categories.findById("NET"), categories.findById("SW")), 3));
 
         IncidentEventPublisher publisher = new IncidentEventPublisher();
         publisher.subscribe(new DbAuditObserver(new AuditRepository()));
