@@ -1193,6 +1193,44 @@ select {
 }
 
 /* ==========================================================
+   DUPLICATE WARNING
+   ========================================================== */
+
+.duplicate-warning {
+  background: #fef3c7;
+  border: 1px solid #f59e0b;
+  color: #78350f;
+  border-radius: var(--radius-md);
+  padding: var(--sp-4);
+  margin: var(--sp-3) 0;
+}
+
+.duplicate-warning p {
+  margin: var(--sp-1) 0 var(--sp-2);
+}
+
+.duplicate-warning ul {
+  list-style: none;
+  margin-bottom: var(--sp-3);
+}
+
+.duplicate-warning li {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: 4px 0;
+}
+
+.duplicate-id {
+  font-weight: 700;
+}
+
+[data-theme="dark"] .duplicate-warning {
+  background: rgba(245,158,11,.15);
+  color: #fcd34d;
+}
+
+/* ==========================================================
    TOASTS
    ========================================================== */
 

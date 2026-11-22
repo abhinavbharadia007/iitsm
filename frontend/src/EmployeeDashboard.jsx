@@ -107,7 +107,42 @@ function EmployeeDashboard({ username, onLogout }) {
     setListening(true);
   };
 
-  const handleChange = (e) => setForm({ ...form, [e.target.name]: e.target.value });
+  const [duplicates, setDuplicates] = useState([]);
+  const [dupChecked, setDupChecked] = useState('');
+  const [dupChecking, setDupChecking] = useState(false);
+
+  // Returns similar incidents for the description; a failed check never blocks reporting.
+  const checkDuplicates = async (description) => {
+    const text = description.trim();
+    if (text.length < 8) return [];
+    if (text === dupChecked) return duplicates;
+    setDupChecking(true);
+    try {
+      const res = await fetch(`${API}/incidents/check-duplicates`, {
+        method: 'POST',
+        headers: authHeaders,
+        body: JSON.stringify({ description: text }),
+      });
+      if (!res.ok) throw new Error('Duplicate check failed');
+      const matches = await res.json();
+      setDuplicates(matches);
+      setDupChecked(text);
+      return matches;
+    } catch (_) {
+      setDuplicates([]);
+      return [];
+    } finally {
+      setDupChecking(false);
+    }
+  };
+
+  const handleChange = (e) => {
+    if (e.target.name === 'description') {
+      setDuplicates([]);
+      setDupChecked('');
+    }
+    setForm({ ...form, [e.target.name]: e.target.value });
+  };
 
   const suggestCategory = async () => {
     if (!form.description.trim()) return;
@@ -128,8 +163,16 @@ function EmployeeDashboard({ username, onLogout }) {
     }
   };
 
-  const handleSubmit = async (e) => {
+  const handleSubmit = async (e, force = false) => {
     e.preventDefault();
+    if (!force) {
+      setSubmitting(true);
+      const matches = await checkDuplicates(form.description);
+      if (matches.length > 0) {
+        setSubmitting(false);
+        return;
+      }
+    }
     setSubmitting(true);
     setError('');
     try {
@@ -153,6 +196,8 @@ function EmployeeDashboard({ username, onLogout }) {
       const created = await res.json().catch(() => ({}));
       await loadIncidents();
       setForm({ title: '', description: '', category: 'HW', serviceId: '', impact: 'MEDIUM', urgency: 'MEDIUM', affectedUsers: 1 });
+      setDuplicates([]);
+      setDupChecked('');
       setActivePage('incidents');
       toast.success(created.id ? `Incident ${created.id} created (${created.priority})` : 'Incident created');
     } catch (err) {
@@ -237,7 +282,14 @@ function EmployeeDashboard({ username, onLogout }) {
 
               <label>Description</label>
               <div className="voice-field">
-                <textarea name="description" value={form.description} onChange={handleChange} placeholder="Explain your IT problem..." required />
+                <textarea
+                  name="description"
+                  value={form.description}
+                  onChange={handleChange}
+                  onBlur={() => checkDuplicates(form.description)}
+                  placeholder="Explain your IT problem..."
+                  required
+                />
                 {SpeechRecognitionAPI && (
                   <button
                     type="button"
@@ -251,6 +303,25 @@ function EmployeeDashboard({ username, onLogout }) {
                 )}
               </div>
               {listening && <span className="listening-indicator">Listening… speak now</span>}
+              {dupChecking && <span className="listening-indicator" style={{ color: 'var(--color-muted)' }}>Checking for similar incidents…</span>}
+
+              {duplicates.length > 0 && (
+                <div className="duplicate-warning" role="alert">
+                  <strong>Similar incidents already reported</strong>
+                  <p>Someone may already be working on this. Check before submitting:</p>
+                  <ul>
+                    {duplicates.map((d) => (
+                      <li key={d.id}>
+                        <span className="duplicate-id">{d.id}</span> {d.title}
+                        <span className={`status-badge ${getStatusClass(d.status)}`}>{d.status.replace('_', ' ')}</span>
+                      </li>
+                    ))}
+                  </ul>
+                  <button type="button" onClick={(e) => handleSubmit(e, true)} disabled={submitting}>
+                    Submit anyway
+                  </button>
+                </div>
+              )}
 
               <label>Category</label>
               <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
